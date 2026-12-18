@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Reproduce every result in results/ from scratch (about 2 to 3 hours on a 4-core CPU).
+# Each step can also be run on its own. See README.md, "Reproduce".
+set -euo pipefail
+cd "$(dirname "$0")"
+
+python -m pytest                                            # ~20 s
+
+cd experiments
+python fig1_matching_threshold.py                           # ~5 min
+python train_decoder.py --kind mlp --distance 3             # ~4 min
+python train_decoder.py --kind cnn --distance 3             # ~5 min
+python train_decoder.py --kind mlp --distance 5             # ~20 min
+python train_decoder.py --kind cnn --distance 5             # ~60 min
+python fig2_training_curves.py                              # ~1 min
+python fig3_compare_d3.py                                   # evaluation on held-out shots
+python fig4_compare_d5.py
+python fig5_decode_time.py                                  # run on an idle machine
+python demo_error_chains.py                                 # learning demo, prints a table

@@ -1,1 +1,108 @@
-# project
+# Neural-network decoder for the surface code
+
+Train neural networks (an MLP and a CNN) to decode the **rotated surface code** under
+**circuit-level depolarizing noise**, and compare them honestly against
+**minimum-weight perfect matching** (PyMatching), the standard decoder. Every shot is simulated
+with **Stim**. Decoders are compared on the *same* held-out shots, with 95% confidence
+intervals and paired significance tests.
+
+> New to quantum error correction? Start with **[LEARNING.md](LEARNING.md)**. It walks
+> from qubits and Pauli errors to how each plot here should be read, points to the exact
+> code for each concept, and ends with interview questions.
+> **[NOTES.md](NOTES.md)** logs every design decision, dead end and open question.
+
+RESULTS_PLACEHOLDER
+
+## Setup
+
+Python 3.10+ (developed on 3.13). CPU is enough. Nothing here needs a GPU.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+pip install -e .
+python -m pytest            # 50 tests, about 20 s
+```
+
+`requirements.txt` pins the versions used for the results below (stim 1.16.0,
+pymatching 2.4.0, torch 2.16.0, numpy 2.5.5, scipy 1.18.1, matplotlib 3.11.2).
+
+## Reproduce
+
+Trained checkpoints (`checkpoints/`, a few MB) and all result CSVs are committed, so you can
+re-plot without retraining:
+
+```bash
+cd experiments
+python fig1_matching_threshold.py --plot
+python fig3_compare_d3.py --plot
+python fig4_compare_d5.py --plot
+python summarize_results.py          # prints every headline number from the CSVs
+```
+
+To regenerate everything from scratch (about 2 hours on a 4-core CPU), run `./run_all.sh`,
+or the steps in it one at a time. Each experiment script's docstring says what it does
+and what it writes.
+
+## Repository layout
+
+```
+src/neural_qec/
+  circuits.py        Stim memory circuit + noise model, detector error model
+  sampling.py        sample shots; endless fresh-batch stream for training
+  layout.py          detector -> (time, row, col) grid for the CNN
+  matching.py        PyMatching baseline (MWPM, correlated MWPM)
+  models.py          MLP and CNN architectures
+  train.py           training loop (fresh Stim data, AdamW, cosine LR, validation)
+  neural_decoder.py  wrap a model as a decoder; save/load checkpoints
+  evaluate.py        shared-shot evaluation with adaptive stopping; CSV I/O
+  stats.py           Wilson intervals, McNemar test, paired ratio interval
+  plotting.py        shared plot style
+experiments/
+  settings.py                  p sweep, shot budgets, seed policy (shared by all scripts)
+  fig1_matching_threshold.py   Figure 1
+  train_decoder.py             trains one model -> checkpoints/, results/training_*.csv
+  fig2_training_curves.py      Figure 2
+  fig3_compare_d3.py           Figure 3   (uses compare_common.py)
+  fig4_compare_d5.py           Figure 4   (uses compare_common.py)
+  fig5_decode_time.py          Figure 5
+  summarize_results.py         headline numbers from the CSVs
+  demo_error_chains.py         learning demo: inject errors, watch detectors fire
+results/      CSV + PNG for every figure, training logs
+checkpoints/  trained models
+tests/        pytest suite for simulation, matching, statistics, evaluation, models
+```
+
+## Method in one screen
+
+- **Experiment**: `surface_code:rotated_memory_z`, rounds = d, d in {3, 5} (and 7 for matching only).
+- **Noise**: every gate, reset, measurement and the start of every round gets
+  depolarizing or flip noise of strength `p` (details in `circuits.make_memory_circuit`).
+  Sweep: p = 0.1% to 1%, 8 points.
+- **Baselines**: PyMatching MWPM built from Stim's detector error model at the *exact* `p`,
+  plus PyMatching's correlated matching as a stronger reference.
+- **Neural decoders**: input = detection events of one shot, output = logit for "logical
+  observable flipped". Trained with binary cross-entropy on fresh Stim samples drawn from
+  a mix of p in {0.2%, 0.3%, 0.5%, 0.7%, 1%}. The network is never told `p`. The
+  checkpoint is picked on a separate validation set at p = 0.5%.
+- **Evaluation**: for every (d, p), all decoders decode the same held-out shots (separate seed
+  range). Sampling continues until every decoder has at least 300 logical errors, or a shot cap
+  is hit (20M at d=3, 10M at d=5). Error bars are 95% Wilson intervals. Decoder-vs-MWPM
+  comparisons use McNemar's exact test and a paired ratio interval.
+
+## Limitations
+
+- Small codes only (d = 3, 5). The interesting regime for real hardware is d >= 7, where
+  matching still scales and neural decoders need far more data and compute.
+- Simulated, idealised noise (uniform circuit-level depolarizing). Neural decoders are
+  most interesting on *real* hardware noise that has no clean model, which is not tested here.
+- Z-basis memory only. X-basis memory has the same structure but is not run.
+- Decode times are from one 4-core CPU with no GPU and are not optimised. Only the
+  ratios between decoders mean much.
+- CPU-sized training budgets (minutes to about an hour per model). Longer training,
+  hyperparameter search, or a recurrent/transformer architecture would likely help, especially at d = 5.
+
+## References
+
+See [LEARNING.md, section 10](LEARNING.md#10-further-reading).

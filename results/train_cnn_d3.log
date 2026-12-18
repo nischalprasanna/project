@@ -1,0 +1,22 @@
+cnn d=3: 95,009 parameters, 20000 steps x 1024 shots
+step   1000  loss 0.2016  val LER 0.02362 [0.02296, 0.02429]  lr 1.00e-03  18s
+step   2000  loss 0.0815  val LER 0.01787 [0.01730, 0.01846]  lr 9.94e-04  33s
+step   3000  loss 0.0709  val LER 0.01741 [0.01685, 0.01800]  lr 9.74e-04  47s
+step   4000  loss 0.0686  val LER 0.01709 [0.01654, 0.01767]  lr 9.43e-04  62s
+step   5000  loss 0.0656  val LER 0.01640 [0.01585, 0.01697]  lr 9.00e-04  78s
+step   6000  loss 0.0666  val LER 0.01611 [0.01557, 0.01667]  lr 8.47e-04  93s
+step   7000  loss 0.0664  val LER 0.01615 [0.01561, 0.01671]  lr 7.85e-04  107s
+step   8000  loss 0.0654  val LER 0.01571 [0.01517, 0.01626]  lr 7.16e-04  120s
+step   9000  loss 0.0654  val LER 0.01591 [0.01537, 0.01647]  lr 6.42e-04  134s
+step  10000  loss 0.0620  val LER 0.01617 [0.01563, 0.01673]  lr 5.64e-04  149s
+step  11000  loss 0.0658  val LER 0.01536 [0.01483, 0.01590]  lr 4.86e-04  165s
+step  12000  loss 0.0658  val LER 0.01544 [0.01490, 0.01598]  lr 4.08e-04  181s
+step  13000  loss 0.0647  val LER 0.01524 [0.01471, 0.01579]  lr 3.34e-04  197s
+step  14000  loss 0.0623  val LER 0.01538 [0.01485, 0.01593]  lr 2.65e-04  210s
+step  15000  loss 0.0616  val LER 0.01507 [0.01454, 0.01561]  lr 2.03e-04  224s
+step  16000  loss 0.0599  val LER 0.01513 [0.01461, 0.01568]  lr 1.50e-04  238s
+step  17000  loss 0.0629  val LER 0.01506 [0.01454, 0.01560]  lr 1.07e-04  252s
+step  18000  loss 0.0628  val LER 0.01503 [0.01450, 0.01557]  lr 7.58e-05  281s
+step  19000  loss 0.0601  val LER 0.01499 [0.01446, 0.01553]  lr 5.65e-05  299s
+step  20000  loss 0.0592  val LER 0.01505 [0.01453, 0.01559]  lr 5.00e-05  315s
+done in 5.3 min; best val LER 0.01499 at step 19000

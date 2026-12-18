@@ -93,6 +93,23 @@ of each list. "CHECK" marks things worth verifying yourself before you rely on t
   decoder cannot correct contributes a term proportional to p, which wins at small p.
   At d=5 and d=7 correlated MWPM is better at every p, with up to 2x lower LER at d=7.
 
+- **Training runs** (4-core CPU, validation = 200k shots at p = 0.5%, seed 10 000,
+  same shots for every row). Matching on that validation set: d=3 MWPM 1.70%,
+  correlated 1.65%; d=5 MWPM 1.37%, correlated 1.10%.
+
+  | model | d | parameters | steps x batch (shots seen) | wall time | best val LER (step) |
+  |-------|---|-----------:|----------------------------|----------:|---------------------|
+  | MLP 256x3 | 3 | 138,241 | 30k x 2048 (61M) | 3.8 min | 1.469% (27k) |
+  | CNN 32ch x4 | 3 | 95,009 | 20k x 1024 (20M) | 5.3 min | 1.499% (19k) |
+  | MLP 512x4 | 5 | 850,433 | 40k x 2048 (82M) | 20.3 min | 1.327% (38k) |
+  | CNN 48ch x5 | 5 | 529,089 | 20k x 1024 (20M) | CNN_D5_TIME | CNN_D5_VAL |
+
+  Validation numbers pick the checkpoint and are *not* the reported results. Figures 3
+  and 4 use fresh test shots.
+- **The d=5 MLP was still improving when its learning rate hit the floor** (1.40% at 30k
+  steps, 1.33% at 38k). More steps or a bigger batch would probably help. CHECK by
+  re-running with `--steps 80000`, which takes about 40 min.
+
 ## Dead ends and things that did not work
 
 - Installing the CPU-only torch wheel from download.pytorch.org: blocked by the network
