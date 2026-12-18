@@ -1,0 +1,37 @@
+"""Settings shared by every experiment script, kept in one place so all figures agree.
+
+Seed policy (so test shots are never seen during training or model selection):
+
+* training batches: seeds 1, 2, ... (``TrainConfig.seed``)
+* validation set (checkpoint selection): seed 10_000 (``TrainConfig.val_seed``)
+* test shots in the figures: ``test_seed(distance, p)``, which is always >= 1_000_000
+"""
+
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+RESULTS = ROOT / "results"
+CHECKPOINTS = ROOT / "checkpoints"
+
+#: Physical error rates swept in every figure (0.1% to 1%).
+P_SWEEP = [0.001, 0.0015, 0.002, 0.003, 0.004, 0.005, 0.007, 0.01]
+
+#: Distances for the matching-only threshold plot (cheap, so we include d=7 too).
+MATCHING_DISTANCES = [3, 5, 7]
+
+#: Stop sampling a point once every decoder has made this many logical errors...
+MAX_ERRORS = 300
+#: ...or once this many shots have been decoded, whichever comes first.
+MAX_SHOTS = {3: 20_000_000, 5: 10_000_000, 7: 10_000_000}
+
+#: Shots per batch inside the evaluation loop.
+EVAL_BATCH = 200_000
+
+
+def test_seed(distance: int, p: float) -> int:
+    """Deterministic, distinct test seed for each (distance, p) point."""
+    return 1_000_000 + 1000 * distance + round(p * 1e5)
+
+
+def checkpoint_path(kind: str, distance: int) -> Path:
+    return CHECKPOINTS / f"{kind}_d{distance}.pt"

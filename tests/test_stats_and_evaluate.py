@@ -8,7 +8,13 @@ import pytest
 from neural_qec.circuits import make_memory_circuit
 from neural_qec.evaluate import evaluate_decoders, read_results_csv, write_results_csv
 from neural_qec.matching import MatchingDecoder
-from neural_qec.stats import mcnemar_p_value, paired_comparison, per_round_error_rate, wilson_interval
+from neural_qec.stats import (
+    mcnemar_p_value,
+    paired_comparison,
+    paired_ratio_interval,
+    per_round_error_rate,
+    wilson_interval,
+)
 
 
 # ---------- stats ----------
@@ -53,6 +59,19 @@ def test_paired_comparison_counts():
     out = paired_comparison(a, b)
     assert out["a_only"] == 2 and out["b_only"] == 1
     assert 0 < out["p_value"] <= 1
+
+
+def test_paired_ratio_interval():
+    # A fails on 100 + 30 shots, B on 100 + 10 shots.
+    r, lo, hi = paired_ratio_interval(only_a=30, only_b=10, both=100)
+    assert r == pytest.approx(130 / 110)
+    assert lo < r < hi
+    assert lo > 1.0  # 30 vs 10 disagreements is significant
+    # Identical decoders: ratio exactly 1 with zero width.
+    assert paired_ratio_interval(0, 0, 50) == (1.0, 1.0, 1.0)
+    # Symmetric disagreements: the interval straddles 1.
+    r, lo, hi = paired_ratio_interval(20, 20, 100)
+    assert r == 1.0 and lo < 1.0 < hi
 
 
 def test_mcnemar_extremes():

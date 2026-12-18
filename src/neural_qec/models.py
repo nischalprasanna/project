@@ -17,9 +17,10 @@ Two architectures:
   the inductive bias that lets CNNs scale to larger codes better than MLPs.
 
 Why 2D convolutions with time as channels, and not 3D? A 3D CNN would also be
-translation-invariant in time, but on CPU it was roughly 10x slower per batch for
-our grid sizes (see NOTES.md). With only ``d + 1`` time slices, letting the first
-layer see all of them at once works fine.
+translation-invariant in time, but in a CPU benchmark a training step was 3x
+(d=5) to 4.4x (d=3) slower than the 2D version with the same width (NOTES.md has
+the numbers). With only ``d + 1`` time slices, letting the first layer see all of
+them at once is a reasonable trade.
 """
 
 from __future__ import annotations

@@ -35,12 +35,18 @@ def make_memory_circuit(distance: int, p: float, rounds: int | None = None) -> s
     Noise model ("uniform circuit-level depolarizing", strength ``p``). Every
     noisy location gets the same probability ``p``:
 
-    * after every two-qubit (CNOT) gate: two-qubit depolarizing channel with probability ``p``
-      (one of the 15 non-identity two-qubit Paulis, each with probability p/15),
-    * at the start of every round, on every data qubit: single-qubit depolarizing with
-      probability ``p`` (models idling errors),
-    * before every measurement: the result is flipped with probability ``p``,
-    * after every reset: the qubit is flipped with probability ``p``.
+    * after every CNOT: ``DEPOLARIZE2(p)``, meaning one of the 15 non-identity two-qubit
+      Paulis, each with probability p/15,
+    * after every Hadamard (single-qubit Clifford): ``DEPOLARIZE1(p)``, meaning X, Y or Z,
+      each with probability p/3,
+    * at the start of every round, on every data qubit: ``DEPOLARIZE1(p)``
+      (a stand-in for idling errors),
+    * before every measurement: ``X_ERROR(p)``, so the result is flipped with probability ``p``,
+    * after every reset: ``X_ERROR(p)``, so the qubit starts flipped with probability ``p``.
+
+    It does *not* add idle noise to data qubits while the ancillas are being measured.
+    Run ``print(make_memory_circuit(3, 0.001))`` to see exactly where every noise
+    channel sits.
 
     This is the standard benchmark noise model from Stim's getting-started notebook
     and many decoder papers, so our matching numbers can be compared with published

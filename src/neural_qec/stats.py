@@ -78,6 +78,39 @@ def paired_comparison(errors_a: np.ndarray, errors_b: np.ndarray) -> dict:
     return {"a_only": a_only, "b_only": b_only, "p_value": mcnemar_p_value(a_only, b_only)}
 
 
+def paired_ratio_interval(only_a: int, only_b: int, both: int, z: float = 1.96) -> tuple[float, float, float]:
+    """Ratio of two decoders' error counts on shared shots, with a paired confidence interval.
+
+    With ``both`` shots where A and B both fail, ``only_a`` where only A fails and
+    ``only_b`` where only B fails, the ratio of error rates is
+
+        ratio = (both + only_a) / (both + only_b).
+
+    All of the uncertainty about *which decoder is better* sits in how the
+    ``n = only_a + only_b`` disagreements split. We put a Wilson interval on that split,
+    ``theta = only_a / n``, and push its ends through
+    ``(both + n * theta) / (both + n * (1 - theta))``. Treating ``both`` as fixed makes
+    this an approximation, but it is much tighter (and fairer) than dividing two
+    independent error bars, because the decoders agree on most shots.
+
+    Returns:
+        ``(ratio, low, high)``. If B never fails the ratio is ``inf``.
+    """
+    n = only_a + only_b
+    if both + only_b == 0:
+        return math.inf, math.inf, math.inf
+    ratio = (both + only_a) / (both + only_b)
+    if n == 0:
+        return ratio, ratio, ratio
+    lo_t, hi_t = wilson_interval(only_a, n, z)
+
+    def to_ratio(theta: float) -> float:
+        denom = both + n * (1 - theta)
+        return math.inf if denom == 0 else (both + n * theta) / denom
+
+    return ratio, to_ratio(lo_t), to_ratio(hi_t)
+
+
 def mcnemar_p_value(a_only: int, b_only: int) -> float:
     """Two-sided exact McNemar p-value from the two disagreement counts."""
     n = a_only + b_only
