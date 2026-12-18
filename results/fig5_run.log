@@ -1,0 +1,24 @@
+d=3 MWPM             threads=1 throughput     0.219 +- 0.001 us/shot
+d=3 MWPM             threads=1 latency        2.683 +- 0.022 us/shot
+d=3 Correlated MWPM  threads=1 throughput     0.649 +- 0.002 us/shot
+d=3 Correlated MWPM  threads=1 latency        3.231 +- 0.025 us/shot
+d=3 MLP              threads=1 throughput     4.165 +- 0.063 us/shot
+d=3 MLP              threads=1 latency       35.387 +- 0.518 us/shot
+d=3 MLP              threads=4 throughput     1.471 +- 0.014 us/shot
+d=3 MLP              threads=4 latency       40.434 +- 0.603 us/shot
+d=3 CNN              threads=1 throughput    22.794 +- 0.627 us/shot
+d=3 CNN              threads=1 latency      105.933 +- 1.987 us/shot
+d=3 CNN              threads=4 throughput     7.716 +- 0.055 us/shot
+d=3 CNN              threads=4 latency      123.141 +- 0.827 us/shot
+d=5 MWPM             threads=1 throughput     2.189 +- 0.016 us/shot
+d=5 MWPM             threads=1 latency        5.137 +- 0.068 us/shot
+d=5 Correlated MWPM  threads=1 throughput     5.905 +- 0.018 us/shot
+d=5 Correlated MWPM  threads=1 latency        9.160 +- 0.061 us/shot
+d=5 MLP              threads=1 throughput    15.625 +- 0.202 us/shot
+d=5 MLP              threads=1 latency      176.276 +- 0.500 us/shot
+d=5 MLP              threads=4 throughput     5.273 +- 0.053 us/shot
+d=5 MLP              threads=4 latency       61.578 +- 0.803 us/shot
+d=5 CNN              threads=1 throughput   112.058 +- 4.356 us/shot
+d=5 CNN              threads=1 latency      420.926 +- 41.713 us/shot
+d=5 CNN              threads=4 throughput    36.359 +- 1.734 us/shot
+d=5 CNN              threads=4 latency      227.376 +- 10.374 us/shot

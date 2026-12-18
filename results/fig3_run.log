@@ -1,0 +1,32 @@
+d=3 p=0.001   MWPM             shots=   600000 errors=   478 LER=7.967e-04 [7.28e-04, 8.71e-04]     0.05 us/shot  vs MWPM: only-this=0 only-MWPM=0 p=1
+d=3 p=0.001   Correlated MWPM  shots=   600000 errors=   715 LER=1.192e-03 [1.11e-03, 1.28e-03]     0.13 us/shot  vs MWPM: only-this=361 only-MWPM=124 p=6.9e-28
+d=3 p=0.001   MLP              shots=   600000 errors=   382 LER=6.367e-04 [5.76e-04, 7.04e-04]     1.59 us/shot  vs MWPM: only-this=53 only-MWPM=149 p=9.4e-12
+d=3 p=0.001   CNN              shots=   600000 errors=   390 LER=6.500e-04 [5.89e-04, 7.18e-04]     8.37 us/shot  vs MWPM: only-this=47 only-MWPM=135 p=4.7e-11
+d=3 p=0.0015  MWPM             shots=   400000 errors=   641 LER=1.602e-03 [1.48e-03, 1.73e-03]     0.07 us/shot  vs MWPM: only-this=0 only-MWPM=0 p=1
+d=3 p=0.0015  Correlated MWPM  shots=   400000 errors=   801 LER=2.002e-03 [1.87e-03, 2.15e-03]     0.19 us/shot  vs MWPM: only-this=318 only-MWPM=158 p=1.9e-13
+d=3 p=0.0015  MLP              shots=   400000 errors=   517 LER=1.293e-03 [1.19e-03, 1.41e-03]     1.35 us/shot  vs MWPM: only-this=65 only-MWPM=189 p=3.3e-15
+d=3 p=0.0015  CNN              shots=   400000 errors=   522 LER=1.305e-03 [1.20e-03, 1.42e-03]     7.47 us/shot  vs MWPM: only-this=68 only-MWPM=187 p=5.1e-14
+d=3 p=0.002   MWPM             shots=   200000 errors=   591 LER=2.955e-03 [2.73e-03, 3.20e-03]     0.09 us/shot  vs MWPM: only-this=0 only-MWPM=0 p=1
+d=3 p=0.002   Correlated MWPM  shots=   200000 errors=   658 LER=3.290e-03 [3.05e-03, 3.55e-03]     0.26 us/shot  vs MWPM: only-this=209 only-MWPM=142 p=0.00041
+d=3 p=0.002   MLP              shots=   200000 errors=   467 LER=2.335e-03 [2.13e-03, 2.56e-03]     1.39 us/shot  vs MWPM: only-this=72 only-MWPM=196 p=1.9e-14
+d=3 p=0.002   CNN              shots=   200000 errors=   480 LER=2.400e-03 [2.19e-03, 2.62e-03]     7.73 us/shot  vs MWPM: only-this=73 only-MWPM=184 p=3.1e-12
+d=3 p=0.003   MWPM             shots=   200000 errors=  1342 LER=6.710e-03 [6.36e-03, 7.08e-03]     0.13 us/shot  vs MWPM: only-this=0 only-MWPM=0 p=1
+d=3 p=0.003   Correlated MWPM  shots=   200000 errors=  1454 LER=7.270e-03 [6.91e-03, 7.65e-03]     0.38 us/shot  vs MWPM: only-this=412 only-MWPM=300 p=3.1e-05
+d=3 p=0.003   MLP              shots=   200000 errors=  1156 LER=5.780e-03 [5.46e-03, 6.12e-03]     1.44 us/shot  vs MWPM: only-this=180 only-MWPM=366 p=1.3e-15
+d=3 p=0.003   CNN              shots=   200000 errors=  1161 LER=5.805e-03 [5.48e-03, 6.15e-03]     8.20 us/shot  vs MWPM: only-this=190 only-MWPM=371 p=1.8e-14
+d=3 p=0.004   MWPM             shots=   200000 errors=  2258 LER=1.129e-02 [1.08e-02, 1.18e-02]     0.17 us/shot  vs MWPM: only-this=0 only-MWPM=0 p=1
+d=3 p=0.004   Correlated MWPM  shots=   200000 errors=  2181 LER=1.090e-02 [1.05e-02, 1.14e-02]     0.51 us/shot  vs MWPM: only-this=408 only-MWPM=485 p=0.011
+d=3 p=0.004   MLP              shots=   200000 errors=  1882 LER=9.410e-03 [9.00e-03, 9.84e-03]     1.40 us/shot  vs MWPM: only-this=274 only-MWPM=650 p=6.1e-36
+d=3 p=0.004   CNN              shots=   200000 errors=  1940 LER=9.700e-03 [9.28e-03, 1.01e-02]     7.53 us/shot  vs MWPM: only-this=312 only-MWPM=630 p=1.8e-25
+d=3 p=0.005   MWPM             shots=   200000 errors=  3499 LER=1.750e-02 [1.69e-02, 1.81e-02]     0.23 us/shot  vs MWPM: only-this=0 only-MWPM=0 p=1
+d=3 p=0.005   Correlated MWPM  shots=   200000 errors=  3375 LER=1.688e-02 [1.63e-02, 1.74e-02]     0.66 us/shot  vs MWPM: only-this=602 only-MWPM=726 p=0.00073
+d=3 p=0.005   MLP              shots=   200000 errors=  2972 LER=1.486e-02 [1.43e-02, 1.54e-02]     1.42 us/shot  vs MWPM: only-this=453 only-MWPM=980 p=6.8e-45
+d=3 p=0.005   CNN              shots=   200000 errors=  3057 LER=1.528e-02 [1.48e-02, 1.58e-02]     7.37 us/shot  vs MWPM: only-this=505 only-MWPM=947 p=1.9e-31
+d=3 p=0.007   MWPM             shots=   200000 errors=  6360 LER=3.180e-02 [3.10e-02, 3.26e-02]     0.31 us/shot  vs MWPM: only-this=0 only-MWPM=0 p=1
+d=3 p=0.007   Correlated MWPM  shots=   200000 errors=  6230 LER=3.115e-02 [3.04e-02, 3.19e-02]     0.93 us/shot  vs MWPM: only-this=1028 only-MWPM=1158 p=0.0058
+d=3 p=0.007   MLP              shots=   200000 errors=  5566 LER=2.783e-02 [2.71e-02, 2.86e-02]     1.46 us/shot  vs MWPM: only-this=857 only-MWPM=1651 p=2e-57
+d=3 p=0.007   CNN              shots=   200000 errors=  5691 LER=2.846e-02 [2.77e-02, 2.92e-02]     7.58 us/shot  vs MWPM: only-this=995 only-MWPM=1664 p=9e-39
+d=3 p=0.01    MWPM             shots=   200000 errors= 11824 LER=5.912e-02 [5.81e-02, 6.02e-02]     0.48 us/shot  vs MWPM: only-this=0 only-MWPM=0 p=1
+d=3 p=0.01    Correlated MWPM  shots=   200000 errors= 11685 LER=5.842e-02 [5.74e-02, 5.95e-02]     1.35 us/shot  vs MWPM: only-this=1877 only-MWPM=2016 p=0.027
+d=3 p=0.01    MLP              shots=   200000 errors= 10568 LER=5.284e-02 [5.19e-02, 5.38e-02]     1.50 us/shot  vs MWPM: only-this=1748 only-MWPM=3004 p=6.4e-75
+d=3 p=0.01    CNN              shots=   200000 errors= 10920 LER=5.460e-02 [5.36e-02, 5.56e-02]     7.29 us/shot  vs MWPM: only-this=2120 only-MWPM=3024 p=1.6e-36
