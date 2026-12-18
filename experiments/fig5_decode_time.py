@@ -14,17 +14,20 @@ uses 1 thread, so the 1-thread numbers are the apples-to-apples comparison.
 Each measurement is repeated and we report mean and standard deviation. Absolute numbers
 depend on this machine (see NOTES.md). The *ratios* are the meaningful part.
 
-Run:     python experiments/fig5_decode_time.py
+Run:     python experiments/fig5_decode_time.py           (measure + plot, about 5 min, idle machine!)
+         python experiments/fig5_decode_time.py --plot    (re-plot from the CSV only)
 Writes:  results/fig5_decode_time.csv and .png
 """
 
 import csv
 import platform
+import sys
 import time
 
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
+from matplotlib.patches import Patch
 
 from compare_common import load_neural_decoders
 from settings import RESULTS
@@ -57,7 +60,7 @@ def time_latency(decoder, det) -> list[float]:
     return [1e6 * decoder.time_single_shot(det) for _ in range(REPEATS)]
 
 
-def main() -> None:
+def run() -> None:
     rows = []
     for d in (3, 5):
         circuit = make_memory_circuit(d, P)
@@ -82,6 +85,13 @@ def main() -> None:
         writer.writeheader()
         writer.writerows([{**r, "machine": machine} for r in rows])
 
+
+def plot() -> None:
+    with open(CSV) as f:
+        rows = list(csv.DictReader(f))
+    for r in rows:
+        r["distance"], r["threads"] = int(r["distance"]), int(r["threads"])
+        r["us_per_shot_mean"], r["us_per_shot_std"] = float(r["us_per_shot_mean"]), float(r["us_per_shot_std"])
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.6))
     for ax, mode in zip(axes, ("throughput", "latency")):
         sel = [r for r in rows if r["mode"] == mode]
@@ -92,16 +102,20 @@ def main() -> None:
             colors = [style_for(r["decoder"])["color"] for r in rd]
             ax.bar(x + (i - 0.5) * 0.38, [r["us_per_shot_mean"] for r in rd], 0.38,
                    yerr=[r["us_per_shot_std"] for r in rd], capsize=3, color=colors,
-                   alpha=0.55 if d == 3 else 1.0, edgecolor="black", label=f"d = {d}")
+                   alpha=0.55 if d == 3 else 1.0, edgecolor="black")
         ax.set_xticks(x, labels, fontsize=8)
         ax.set_yscale("log")
         ax.set_ylabel("Microseconds per shot")
         title = "Batched throughput (100k shots per call)" if mode == "throughput" else "Single-shot latency"
         ax.set_title(f"{title}, p = {P}")
         ax.grid(True, axis="y", which="both", alpha=0.3)
-        ax.legend(title="lighter = d 3, darker = d 5", fontsize=8)
+        handles = [Patch(facecolor="gray", alpha=0.55, edgecolor="black", label="d = 3 (lighter)"),
+                   Patch(facecolor="gray", edgecolor="black", label="d = 5 (darker)")]
+        ax.legend(handles=handles, fontsize=8)
     save(fig, PNG)
 
 
 if __name__ == "__main__":
-    main()
+    if "--plot" not in sys.argv:
+        run()
+    plot()

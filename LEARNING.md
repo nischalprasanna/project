@@ -365,4 +365,204 @@ graph, so a network can in principle learn
 
 ---
 
-RESULTS_SECTIONS_PLACEHOLDER
+## 8. Measuring and reading the results
+
+### 8.1 What exactly is measured
+
+- **Logical error rate (LER) per shot**: the fraction of shots where the decoder's
+  prediction of the observable flip is wrong. One shot = a whole d-round experiment, so
+  this is "per d rounds", not per round. `stats.per_round_error_rate` converts it if you
+  need a per-round number (for example to compare with papers that use a different number of rounds).
+- **Error bars are 95% Wilson score intervals** (`stats.wilson_interval`). The usual
+  `sqrt(p(1-p)/n)` bar is too small when only a few errors were seen, and has zero
+  width at zero errors. Wilson's interval does not have those problems. A rule of thumb: the *relative*
+  error of an LER estimate is about `1/sqrt(errors)`, so 300 errors gives about ±12% (at 95%).
+- **Adaptive sampling** (`evaluate.evaluate_decoders`): keep sampling until every decoder has
+  at least 300 errors, or a cap (20M shots at d = 3, 10M at d = 5). That is why low-p points
+  use millions of shots and high-p points only 200k (one batch).
+- **Paired comparison.** All decoders see the same shots. For decoder A vs MWPM we count
+  `only_A` (A fails and MWPM does not) and `only_MWPM`. **McNemar's test** asks whether that split
+  is consistent with 50/50 (`stats.mcnemar_p_value`). The **paired ratio interval**
+  (`stats.paired_ratio_interval`) puts a confidence interval on `LER_A / LER_MWPM` using the
+  same idea. Because the decoders agree on most shots, this is much more sensitive than
+  checking whether two independent error bars overlap.
+- **Held-out data.** Training batches, the validation set and the test shots come from
+  disjoint seed ranges (`experiments/settings.py`), so the figures never use shots that
+  the networks trained on or that picked their checkpoint.
+
+### 8.2 Figure 1: matching baselines and the threshold (`results/fig1_matching_threshold.png`)
+
+![Figure 1](results/fig1_matching_threshold.png)
+
+How to read it:
+- Both axes are logarithmic. A straight line means LER ∝ p^k, and the slope is k.
+- **Below threshold** (left side), bigger codes are better: d = 7 < d = 5 < d = 3. **Above
+  threshold** (right side), bigger codes are *worse*, because more qubits means more ways to fail.
+  The crossing point is the **threshold**. Ours: plain MWPM curves cross at about 0.64% to 0.77%,
+  correlated MWPM at about 0.76% to 0.89% (NOTES.md has how these were computed).
+- **Slopes at low p** are 1.84, 2.96 and 3.99 for d = 3, 5, 7, close to `(d + 1) / 2` = 2, 3, 4.
+  A distance-d code needs at least `(d + 1) / 2` faults to cause a logical error, so the leading term is
+  `p^((d+1)/2)`. Seeing this slope is a strong sign that the simulation and decoder are right.
+- Dashed lines (correlated MWPM) lie below solid lines at d = 5 and 7. At d = 3 the dashed line
+  lies *above* the solid one at low p, with a shallower slope (1.41). That is the signature of a
+  few single faults that correlated matching mis-corrects (section 6).
+
+Code: `experiments/fig1_matching_threshold.py`. Data: `results/fig1_matching_threshold.csv`.
+
+### 8.3 Figure 2: training curves (`results/fig2_training_curves.png`)
+
+![Figure 2](results/fig2_training_curves.png)
+
+How to read it:
+- x axis: how many simulated shots the network has trained on (log scale). y axis:
+  validation LER at p = 0.5% with Wilson bars. Dashed lines with shaded bands: MWPM and correlated
+  MWPM on the *same* validation shots.
+- **d = 3 (left):** both networks cross below MWPM after about 4M shots and level off at about
+  1.47% (MLP) and 1.50% (CNN), against 1.70% for MWPM. The flattening means more data alone
+  will not help much. We are probably near the best a decoder can do at d = 3 for this noise.
+  CHECK: comparing with an exact maximum-likelihood decoder would confirm that.
+- **d = 5 (right):** the CNN improves much faster per shot than the MLP. In the first
+  (20k-step) CNN run it needed 2.3x to 3.4x fewer training shots to reach the same validation
+  LER (for example 14M vs 49M shots to reach 1.5%). That is the payoff of building translation
+  invariance into the architecture. Neither curve has flattened, which says that **training budget,
+  not model capacity, is the limit at d = 5**. TBD_D5_FIG2
+
+Code: `experiments/fig2_training_curves.py`, `experiments/train_decoder.py`.
+Data: `results/training_*.csv`, `results/fig2_matching_on_validation.csv`.
+
+### 8.4 Figures 3 and 4: neural decoders vs matching (`results/fig3_compare_d3.png`, `results/fig4_compare_d5.png`)
+
+![Figure 3](results/fig3_compare_d3.png)
+![Figure 4](results/fig4_compare_d5.png)
+
+How to read them:
+- **Left panel**: absolute LER vs p for every decoder, with Wilson bars. Curves sit close
+  together on a log scale, so it is hard to see who wins here.
+- **Right panel**: each decoder's LER divided by MWPM's, *on the same shots*, with the paired 95%
+  interval. Below the black line at 1 means better than MWPM. If the bar does not touch 1,
+  the difference is significant (the McNemar p-value in the CSV says the same thing).
+
+What they show:
+- **d = 3:** both networks beat MWPM at every p, by 11% to 21% (MLP) and 8% to 19% (CNN). Every
+  point has McNemar p < 1e-10, and the networks also have a lower LER than correlated MWPM at
+  every p (that last comparison is not paired-tested, but the gaps are far outside the error bars). They win
+  even at p = 0.1% and 0.15%, which were *not* in the training mix, so they generalized
+  downward. The MLP is a little better than the CNN at d = 3. With only 24 inputs, the MLP's
+  extra flexibility costs nothing.
+- **d = 5:** TBD_D5_FIG4
+
+Code: `experiments/fig3_compare_d3.py`, `experiments/fig4_compare_d5.py`, `experiments/compare_common.py`.
+Data: `results/fig3_compare_d3.csv`, `results/fig4_compare_d5.csv`. For a readable table, run
+`python experiments/summarize_results.py`.
+
+### 8.5 Figure 5: decode time (`results/fig5_decode_time.png`)
+
+![Figure 5](results/fig5_decode_time.png)
+
+How to read it:
+- Log-scale bars, microseconds per shot at p = 0.5%. Lighter bars are d = 3 and darker bars d = 5.
+- **Left, throughput**: decode 100k shots in one call. **Right, latency**: one shot per call.
+- PyMatching is single-threaded. Neural decoders are shown with 1 and 4 CPU threads, and
+  the 1-thread bars are the fair comparison.
+
+What it shows (this machine, see NOTES.md):
+- Matching is the fastest everywhere: 0.22 µs/shot batched at d = 3 and 2.2 µs at d = 5. With
+  1 thread, the MLP is about 7x to 19x slower batched and the CNN 50x to 100x slower.
+- Single-shot latency is where neural networks on a CPU look worst: tens to hundreds of
+  microseconds per call, mostly PyTorch overhead. A superconducting chip produces a new round about
+  every microsecond, so a real-time neural decoder needs dedicated hardware (FPGA/ASIC) or a
+  much smaller model. That is an active research area.
+- Correlated matching costs about 2.5x to 3x plain matching in throughput.
+
+Code: `experiments/fig5_decode_time.py`. Data: `results/fig5_decode_time.csv`.
+
+---
+
+## 9. Ten interview questions, with answers
+
+1. **What is a stabilizer, and why measure stabilizers instead of the qubits?**
+   A stabilizer is a product of Paulis that leaves every valid code state unchanged
+   (eigenvalue +1). Measuring it reveals whether an error anticommuting with it occurred, without
+   revealing (or destroying) the encoded logical state. Measuring the data qubits directly would
+   collapse the superposition you are trying to protect.
+
+2. **What does the code distance mean, and what does going from d = 3 to d = 5 buy you?**
+   The distance is the minimum number of single-qubit errors that can cause an undetectable
+   logical error. A distance-d code corrects any `(d-1)/2` errors, and below threshold the
+   logical error rate falls like `p^((d+1)/2)`. In Figure 1 the low-p slopes are 1.84, 2.96 and 3.99
+   for d = 3, 5, 7. At p = 0.1%, MWPM goes from 8.0e-4 (d=3) to 1.3e-4 (d=5) to 1.8e-5 (d=7).
+
+3. **What is a detector, and why not decode the raw stabilizer measurements?**
+   A detector is a parity of measurements that is deterministic without noise. Here it is the
+   change of one stabilizer between consecutive rounds. Using changes makes a measurement error look like a
+   pair of defects separated in time, and a data error like a pair separated in space. So both
+   become "chains with endpoints" that a decoder can pair up.
+
+4. **What is the threshold, and how did you estimate it?**
+   The physical error rate below which bigger codes give lower logical error rates. Above it,
+   adding qubits hurts. I read it from where the d = 3, 5, 7 curves cross: about 0.7% for MWPM under
+   this noise model (crossings between 0.64% and 0.77%). A precise number needs bigger codes and a
+   finite-size scaling fit.
+
+5. **How does MWPM decoding work, and where does it fall short?**
+   It turns Stim's detector error model into a graph (detectors are nodes, faults are edges weighted
+   `log((1-q)/q)`, plus a boundary node), then finds the minimum-weight set of edges that explains
+   the fired detectors, using the blossom algorithm. Its weaknesses: X and Z errors are matched
+   independently, so Y-error correlations are lost, and it finds the most likely *error* rather than
+   the most likely *logical class*. Correlated matching partly fixes the first.
+
+6. **Why can a neural network beat matching at d = 3, and why is d = 5 harder?**
+   The network estimates `P(logical flip | syndrome)` directly, so it can use X/Z correlations and
+   degeneracy that matching ignores. At d = 3 there are only 24 detectors, so a few million
+   training shots are enough. Ours reached 15.1% (MLP) and 12.6% (CNN) lower LER than MWPM at p = 0.5%
+   on held-out shots (`results/fig3_compare_d3.csv`). At d = 5 there are 120 detectors and
+   2^120 possible syndromes, logical errors are rarer, and the network has to learn longer-range
+   structure. TBD_D5_Q6
+
+7. **How did you make the comparison fair?**
+   Same held-out shots for every decoder, disjoint seed ranges for training, validation and test,
+   paired statistics (McNemar's test and a paired ratio interval), and 95% Wilson intervals. I also added
+   correlated matching as a stronger baseline, so the network is not only compared to the weakest
+   option. Matching is given the exact noise strength, and the networks are not.
+
+8. **Why Wilson intervals, and how many shots do you need?**
+   The normal-approximation interval breaks down when few errors are observed (zero width at
+   zero errors). Wilson's interval stays honest. The relative precision depends mainly on the number
+   of *errors*, about `1/sqrt(k)`, so I sampled until each decoder had at least 300 errors. At d = 5,
+   p = 0.1% that took 3.2M shots.
+
+9. **Could your neural decoder run in real time on a quantum computer?**
+   Not as is. Superconducting devices produce a syndrome round about every microsecond. On a
+   CPU my MLP takes about 35 µs (d = 3) to 180 µs (d = 5) per single shot with one thread, and
+   PyMatching about 2.7 to 5 µs (Figure 5). Batched throughput is better (about 4 to 16 µs/shot with
+   1 thread), but latency is what matters for real-time feedback. Real deployments use FPGAs,
+   ASICs or GPUs, and smaller or streaming architectures.
+
+10. **What would you do next?**
+    Train longer (the d = 5 curves had not plateaued), try a recurrent or transformer decoder that
+    processes one round at a time (as AlphaQubit does), test on X-basis memory and more rounds,
+    compare against an exact maximum-likelihood decoder at d = 3, and fine-tune on noise models with
+    correlated or leakage errors, where matching's assumptions break down more.
+
+---
+
+## 10. Further reading
+
+- C. Gidney, *Stim: a fast stabilizer circuit simulator*, Quantum 5, 497 (2021). Also
+  Stim's [getting-started notebook](https://github.com/quantumlib/Stim/blob/main/doc/getting_started.ipynb),
+  which builds the same kind of threshold plot as Figure 1.
+- O. Higgott, *PyMatching: A Python package for decoding quantum codes with minimum-weight perfect
+  matching* (arXiv:2105.13082), and O. Higgott and C. Gidney, *Sparse Blossom: correcting a million errors
+  per core second with minimum-weight matching* (arXiv:2303.15933).
+- A. G. Fowler, M. Mariantoni, J. M. Martinis, A. N. Cleland, *Surface codes: Towards practical
+  large-scale quantum computation*, Phys. Rev. A 86, 032324 (2012). The classic long introduction.
+- E. Dennis, A. Kitaev, A. Landahl, J. Preskill, *Topological quantum memory*, J. Math. Phys. 43,
+  4452 (2002). Where matching-based decoding of the surface code comes from.
+- A. G. Fowler, *Optimal complexity correction of correlated errors in the surface code*
+  (arXiv:1310.0863). The idea behind correlated matching.
+- G. Torlai and R. G. Melko, *Neural Decoder for Topological Codes*, Phys. Rev. Lett. 119, 030501
+  (2017). One of the first neural decoders.
+- J. Bausch et al., *Learning high-accuracy error decoding for quantum processors*, Nature 635,
+  834 (2024). AlphaQubit: a recurrent transformer decoder trained on simulated and then real data.
+- Google Quantum AI, *Quantum error correction below the surface code threshold*, Nature 638, 920
+  (2025). Real hardware where d = 7 beats d = 5 beats d = 3, with real-time decoding.

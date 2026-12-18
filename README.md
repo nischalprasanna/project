@@ -11,7 +11,71 @@ intervals and paired significance tests.
 > code for each concept, and ends with interview questions.
 > **[NOTES.md](NOTES.md)** logs every design decision, dead end and open question.
 
-RESULTS_PLACEHOLDER
+## Results at a glance
+
+Logical error rate (LER) per shot (d rounds) at physical error rate p = 0.5%, on held-out test shots.
+Brackets are 95% Wilson intervals. "vs MWPM" is the LER ratio on the same shots (below 1 = better).
+Every number comes from `results/*.csv`. Regenerate the table with `python experiments/summarize_results.py`.
+
+| d | decoder | LER at p = 0.5% | vs MWPM |
+|---|---------|-----------------|---------|
+| 3 | MWPM (PyMatching) | 1.75% [1.69, 1.81] | 1 |
+| 3 | Correlated MWPM | 1.69% [1.63, 1.74] | 0.965 |
+| 3 | **MLP** | **1.49% [1.43, 1.54]** | **0.849** |
+| 3 | CNN | 1.53% [1.48, 1.58] | 0.874 |
+TBD_D5_TABLE
+
+**What this says**
+
+- **At d = 3 the neural decoders win clearly.** Both beat matching at all 8 error rates from
+  0.1% to 1%, by 11–21% (MLP) and 8–19% (CNN), with McNemar p < 1e-10 at every point. They
+  also beat correlated matching. They generalize below the training range: p = 0.1% and 0.15% were
+  never in the training mix.
+TBD_D5_BULLETS
+- **Matching is far faster.** At d = 5, PyMatching decodes a shot in 2.2 µs (batched) on one CPU
+  thread. The MLP takes 16 µs and the CNN 112 µs on one thread. Single-shot latency is worse
+  still for the networks (Figure 5). These networks are not real-time decoders.
+
+## Figures
+
+| | |
+|---|---|
+| ![Fig 1](results/fig1_matching_threshold.png) | **Figure 1. Matching baselines, d = 3, 5, 7.** Curves cross near the threshold (about 0.7% for MWPM). Low-p slopes of 1.84, 2.96 and 3.99 match the expected (d+1)/2. Correlated matching helps at d = 5 and 7 but *hurts* at d = 3 for low p (see NOTES.md). |
+| ![Fig 2](results/fig2_training_curves.png) | **Figure 2. Training curves.** Validation LER vs training shots, with matching on the same validation shots as dashed lines. TBD_D5_FIG2_CAPTION |
+| ![Fig 3](results/fig3_compare_d3.png) | **Figure 3. d = 3 comparison.** Left: LER vs p. Right: ratio to MWPM on the same shots, with paired 95% intervals. Both networks are below 1 at every p. |
+| ![Fig 4](results/fig4_compare_d5.png) | **Figure 4. d = 5 comparison.** TBD_D5_FIG4_CAPTION |
+| ![Fig 5](results/fig5_decode_time.png) | **Figure 5. Decode time per shot** (log scale), batched throughput and single-shot latency, with 1 and 4 CPU threads for the networks. At equal threads (1), matching's throughput is 7x to 104x higher than the networks'. Even the 4-thread MLP is 2.4x (d = 5) to 6.7x (d = 3) slower than single-threaded matching. |
+
+## Where the neural decoder loses (read this before quoting results)
+
+TBD_D5_LOSES
+- **Compute.** Training took minutes (d = 3) to over an hour (d = 5 CNN) of CPU time. Matching
+  needs no training and works at any p, any distance and any noise model that Stim can describe.
+- **Speed.** See Figure 5: with one thread each, matching's batched throughput is 7x to 104x
+  higher, and its single-shot latency is 13x to 82x lower.
+- **Scaling.** We could not try d >= 7 for the networks on a CPU budget. Matching handles d = 7 here in
+  seconds (Figure 1).
+
+## Resume and LinkedIn bullet templates
+
+No numbers are filled in on purpose. Every placeholder names the file and row its value comes from,
+so the bullet stays true if you re-run anything. Run `python experiments/summarize_results.py`
+and copy the values.
+
+- *Built a PyTorch neural-network decoder for the rotated surface code (d = 3, 5), trained on
+  Stim simulations of circuit-level depolarizing noise, that lowered the logical error rate by
+  **[X]%** versus minimum-weight perfect matching at d = 3.*
+  `[X]` = the "MLP ... % lower" headline for `fig3_compare_d3.csv` printed by `summarize_results.py` (p = 0.5%).
+- *Benchmarked neural (MLP, CNN) and matching decoders (PyMatching, correlated matching) on
+  **[N]** million shared held-out shots, using Wilson confidence intervals and McNemar paired tests.*
+  `[N]` = the sum of the `shots` column over the MWPM rows of `fig3_compare_d3.csv` and `fig4_compare_d5.csv`.
+- *Found and documented the regimes where the neural decoder loses: at d = 5 it trails correlated
+  matching by **[Y]%** at p = 0.5%, and decodes **[Z]x** slower than PyMatching on one CPU thread.*
+  `[Y]` = 1 − LER(correlated MWPM) / LER(best network) at p = 0.005 in `fig4_compare_d5.csv`.
+  `[Z]` = `us_per_shot_mean` of the network ÷ that of MWPM, mode `throughput`, threads 1, d = 5, in `fig5_decode_time.csv`.
+- *Wrote a 10-section learning guide and a 50-test pytest suite covering simulation, decoding and statistics.*
+
+Interviewers will ask about the losses as much as the wins. LEARNING.md section 9 has the answers.
 
 ## Setup
 

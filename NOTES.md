@@ -109,6 +109,25 @@ of each list. "CHECK" marks things worth verifying yourself before you rely on t
 - **The d=5 MLP was still improving when its learning rate hit the floor** (1.40% at 30k
   steps, 1.33% at 38k). More steps or a bigger batch would probably help. CHECK by
   re-running with `--steps 80000`, which takes about 40 min.
+- **Figure 3 (d=3, test shots)**: MLP and CNN beat MWPM at all 8 values of p, with LER ratios
+  0.79 to 0.89 (MLP) and 0.81 to 0.92 (CNN), McNemar p < 1e-10 everywhere. That includes p = 0.1% and
+  0.15%, which are below the training mix, so the networks extrapolate downward fine at d=3.
+- **First d=5 comparison, with the CNN trained for 20k steps (archived in
+  `results/cnn_d5_20k_steps/`)**: both networks beat MWPM at p <= 0.2% (ratios 0.75 to 0.89),
+  tie it at 0.3% to 0.5%, and lose at 0.7% and 1% (ratios up to 1.06 for the MLP and 1.08 for the CNN).
+  Correlated MWPM beats both networks at every p >= 0.15%.
+- **Decision: re-train the d=5 CNN for 60k steps** (3x the shots, about 72 min). Reason:
+  Figure 2 showed the CNN needing 2.3x to 3.4x fewer training shots than the MLP to reach
+  the same validation LER (2.5%: 5.1M vs 12.3M shots, 1.5%: 14.3M vs 49.2M), and still improving
+  when its budget ended, so the 20k-step result understated it. The 20k run's CSVs, log and
+  checkpoint are kept in `results/cnn_d5_20k_steps/` so nothing is hidden. Figures 2 and 4
+  were re-generated with the 60k-step model. The MLP was *not* re-trained, so the d=5 MLP
+  vs CNN comparison is no longer budget-matched (82M vs 61M shots, 20 vs about 72 min).
+- **Figure 5 timing oddity**: the d=5 MLP's single-shot latency is *higher* with 1 thread
+  (176 µs) than with 4 (62 µs), although for a batch of one I expected threads not to matter.
+  The d=3 MLP behaves as expected (35 µs vs 40 µs). CHECK: probably a PyTorch/BLAS kernel-choice
+  effect for a 120x512 matrix at batch size 1, but I have not confirmed it. Profile with
+  `torch.profiler` if it matters.
 
 ## Dead ends and things that did not work
 
