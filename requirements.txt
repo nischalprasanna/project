@@ -1,0 +1,9 @@
+# Versions this project was developed and tested with (checked 2026-12-18, latest on PyPI).
+# Install with:  pip install -r requirements.txt && pip install -e .
+stim==1.16.0
+pymatching==2.4.0
+numpy==2.5.5
+scipy==1.18.1
+torch==2.16.0
+matplotlib==3.11.2
+pytest==9.2.0
