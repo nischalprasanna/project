@@ -27,6 +27,13 @@ STYLES = {
     "MLP (device-trained)": dict(color="#d62728", marker="^"),
     "CNN (uniform-trained)": dict(color="#ff7f0e", marker="D", linestyle="--", markerfacecolor="none"),
     "CNN (device-trained)": dict(color="#ff7f0e", marker="D"),
+    # Fluctuating-defect experiment (fig7). Cyan = best static matcher, purple = oracle matchers
+    # that are told each shot's defect, solid network = fine-tuned on defect shots.
+    "Corr. MWPM (avg. noise)": dict(color="#17becf", marker="s"),
+    "MWPM (knows defect)": dict(color="#9467bd", marker="o", linestyle="-."),
+    "Corr. MWPM (knows defect)": dict(color="#9467bd", marker="s"),
+    "MLP (defect-trained)": dict(color="#d62728", marker="^"),
+    "CNN (defect-trained)": dict(color="#ff7f0e", marker="D"),
 }
 
 #: Colors for distances in the threshold plot.

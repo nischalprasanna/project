@@ -98,6 +98,32 @@ of each list. "CHECK" marks things worth verifying yourself before you rely on t
     (3 000 000 + ...), disjoint from training (1, 2), validation (10 000) and the uniform
     test shots. Device fine-tuning uses training seed 2.
 
+### Fluctuating-defect experiment (Figure 7, added after Figure 6)
+
+18. **Why this experiment.** Figure 6 showed that static uneven noise still fits matching's model,
+    so recalibration fixes it. The natural next test is noise that does *not* fit: per-shot
+    fluctuations. `defects.py`: in each shot, with probability 0.5, one uniformly random qubit is
+    10x noisier for the whole shot (all channels touching it). A simplified two-level-system (TLS)
+    defect. Real TLS defects persist over many shots; redrawing every shot is the hardest case for
+    any static decoder and the cleanest test of per-shot adaptation.
+19. **prob = 0.5 and strength = 10 were committed (eea6d11) before any network was trained or
+    evaluated on this noise.** The only thing run before that commit was a matching-only test
+    that showed the oracle's gain at d = 3 is small (about 4%), plus a short pilot.
+20. **Reference = correlated MWPM built from the exact *average* noise** (`average_circuit`), the
+    best a static matcher can know. Recalibrated MWPM estimates the same average from data.
+21. **Oracle decoders** ("knows defect") are told each shot's defect and decode with matching
+    built for exactly that circuit. Implementation detail worth knowing: the mixture sampler keeps
+    the per-shot keys of its last batch (`MixtureSampler.last_keys`), and the oracle reads them, so
+    it only works when it decodes the batch that was just sampled. `evaluate_decoders` does exactly
+    that, and the oracle raises an error otherwise.
+22. **Same fine-tuning budget as Figure 6** (20M shots, lr 3e-4), decided before training. Seeds:
+    recalibration shots 4 000 000 + ..., test shots 5 000 000 + ..., detectability probe 6 000 000 + ...
+23. **Defect detectability probe** (`defect_detectability.py`): a separate MLP classifier with one
+    output per class (no defect, or which qubit) trained on 8M (d = 3) / 16M (d = 5) mixture shots at
+    p = 0.5%. It answers "is the information even in the syndrome?", which separates "the decoder
+    failed to learn" from "nothing could be learned". It is a lower bound: a better classifier
+    might find more.
+
 ## Findings along the way
 
 - **Correlated matching does not correct every single fault.** Feeding each DEM error
@@ -238,6 +264,66 @@ of each list. "CHECK" marks things worth verifying yourself before you rely on t
   correlated matching, so the device made its relative position slightly worse, not better. One
   possible reason: the fine-tune saw 20M shots, against 61M for the original training. CHECK.
 
+### Fluctuating-defect experiment (Figure 7)
+
+- **Pilot (scratch runs, before fine-tuning; not saved).** At d = 5 the correlated oracle gained
+  only single-digit percent over average-noise correlated matching, and the uniform-trained CNN
+  was already roughly level with average-noise correlated matching at p = 0.5%. So the room for a
+  defect-specific gain was always going to be small. The final runs confirm this (below).
+- **Fine-tuning runs** (validation = 200k *mixture* shots at p = 0.5%, 20M training shots, lr 3e-4):
+
+  | model | d | wall time | first val point | best val (step) |
+  |-------|---|----------:|----------------:|-----------------|
+  | MLP 256x3 | 3 | 1.5 min | 2.191% (after 1M shots) | 2.184% (6.5k) |
+  | CNN 48ch x5 | 5 | 37.5 min | 1.471% (after 0.5M shots) | 1.406% (17.5k) |
+
+  The MLP's validation curve is flat: it starts where it ends. The CNN improves by about 4%.
+- **Figure 7, d = 3.** Recalibrated MWPM is 2–3% better than nominal (0.966–0.985). Correlated matching
+  built from the average noise *loses* to plain calibrated MWPM for p <= 0.2% (1.12–1.28), as in
+  Figures 1 and 6, so the reference line is not the strongest static matcher at that end. Correlated
+  oracle vs average-noise correlated: 0.873–0.972, all significant (the weakest, p = 0.3%, at
+  McNemar p = 0.028). MLP defect-trained vs uniform-trained: a tie at every p except 0.978 at p = 0.5%
+  (p = 3e-6). The fine-tuned MLP beats every matcher at every p: 0.65–0.91 vs average-noise correlated,
+  0.74–0.97 vs the correlated oracle (all p <= 0.0024).
+- **Figure 7, d = 5.** Recalibrated vs nominal MWPM: 0.968–1.007 (significant only for p >= 0.4%).
+  Correlated oracle vs average-noise correlated: 0.919–0.956, all significant (p <= 0.0072). CNN
+  defect-trained vs uniform-trained: 0.949–0.990 (significant at 0.15%, 0.3%, 0.7%, 1%). CNN
+  defect-trained vs average-noise correlated: 0.741 (p = 4e-9), 0.844, 0.859 at p = 0.1–0.2%; ties at
+  0.3–0.7%; 1.024 at 1% (p = 4e-4). Vs the correlated oracle: 0.796 at 0.1% (p = 2e-5); 0.92 and 0.92 at
+  0.15% and 0.2% (n.s.); ties at 0.3–0.4%; 1.054, 1.059, 1.072 at 0.5%, 0.7%, 1% (p = 0.003, 1e-7, 6e-24).
+- **Defect penalty** (LER on defect shots / LER on clean shots, p = 0.5%, 1M shots, about 500k each):
+
+  | decoder | d = 3 clean | d = 3 defect | penalty | d = 5 clean | d = 5 defect | penalty |
+  |---------|------------:|-------------:|--------:|------------:|-------------:|--------:|
+  | MWPM (nominal) | 1.731% | 3.383% | 1.95 | 1.413% | 2.116% | 1.50 |
+  | MWPM (calibrated) | 1.692% | 3.279% | 1.94 | 1.379% | 2.079% | 1.51 |
+  | Corr. MWPM (avg. noise) | 1.693% | 3.294% | 1.95 | 1.100% | 1.681% | 1.53 |
+  | MWPM (knows defect) | 1.731% | 3.041% | 1.76 | 1.413% | 1.952% | 1.38 |
+  | Corr. MWPM (knows defect) | 1.688% | 2.863% | 1.70 | 1.094% | 1.522% | 1.39 |
+  | network, uniform-trained | 1.497% | 2.928% | 1.96 | 1.123% | 1.721% | 1.53 |
+  | network, defect-trained | 1.501% | 2.899% | 1.93 | 1.105% | 1.693% | 1.53 |
+
+  On clean shots the plain oracle *is* nominal MWPM (both use the uniform circuit), and the
+  correlated oracle is within 0.5% of average-noise correlated matching. All of the oracles' gain is
+  on defect shots. The d = 5 CNN's
+  fine-tuning gain is the same on both kinds of shot (-1.7% clean, -1.6% defect), so it learned
+  the slightly higher average noise, not the defect. At d = 3 the MLP's gain is all on defect shots
+  (+0.3% clean, -1.0% defect), but it is tiny and I have no paired test for it.
+- **Detectability probe** (`results/defect_detectability.csv`, p = 0.5%, 400k test shots):
+
+  | d | qubits | train shots | AUC (defect?) | top-1 (which qubit) | top-1, most confident 10% | chance |
+  |--:|-------:|------------:|--------------:|--------------------:|--------------------------:|-------:|
+  | 3 | 17 | 8.2M | 0.604 | 21.4% | 40.3% | 5.9% |
+  | 5 | 49 | 16.4M | 0.589 | 15.0% | 36.5% | 2.0% |
+
+  Counting faults explains it: summing every noise channel's probability, the uniform circuit at
+  p = 0.5% has about 1.0 (d = 3) and 4.8 (d = 5) expected faults per shot, and the 10x defect adds
+  0.5 (0.36–0.85 depending on the qubit) and 0.9 (0.54–1.39). Often the defect does nothing at all
+  in a given shot.
+- **Conclusion.** Per-shot defects at this strength are almost invisible in one shot, so there is
+  little to adapt to, and the networks did not. The experiment was still worth running: the oracle
+  and the split show *how much* adaptation could be worth and that the networks got none of it.
+
 ## Dead ends and things that did not work
 
 - Installing the CPU-only torch wheel from download.pytorch.org: blocked by the network
@@ -255,12 +341,20 @@ of each list. "CHECK" marks things worth verifying yourself before you rely on t
       informative training examples (Figure 3/4 low-p end, wide error bars).
 - [ ] CHECK decode-time numbers on your own machine. Absolute times depend heavily on
       hardware, and only the ratios are meaningful.
-- [ ] CHECK the most promising next experiment: noise that matching *cannot* model even after
-      recalibration. Example: two-level-system defects that make one random qubit about 10x worse
-      in some shots and not others. Matching only has fixed, independent edge probabilities, so it
-      can only use the average. A network can see from the syndrome which qubit is misbehaving in
-      this shot. Stim cannot switch noise per shot inside one circuit, so sample a mixture of
-      circuits (one per defective qubit).
+- [x] Noise that matching cannot model even after recalibration: per-shot fluctuating defects.
+      Done as Figure 7. Result: the defect is too faint in one shot for the networks to adapt.
+- [ ] CHECK defects that *persist* for many shots (for example, the same qubit is bad for a block
+      of 1000 shots, then a new one is drawn). Evidence then accumulates across shots. Compare a
+      network that sees a running summary of recent syndromes with matching that re-weights edges from
+      a sliding-window p_ij estimate. This is the version closest to real TLS defects and the most
+      likely place for a learning decoder to win.
+- [ ] CHECK a defect-strength sweep (3x, 10x, 30x, 100x) for the detectability probe. At some strength
+      the defect must become visible in one shot. Where that happens tells you which real defects a
+      per-shot decoder could handle.
+- [ ] CHECK a stronger detectability probe (the CNN, more training shots). The MLP probe is a lower
+      bound on what the syndrome reveals.
+- [ ] CHECK longer defect fine-tuning, or training from scratch on mixture shots. The d = 5 CNN was
+      still improving slowly at 20M shots.
 - [ ] CHECK a recalibrated *correlated* matcher: fit per-qubit multipliers to the measured
       detector statistics, rebuild the full DEM, enable correlations. Figure 6 uses correlated
       matching told the true noise as a stand-in for it.

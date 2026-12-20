@@ -65,18 +65,29 @@ FIG6_COMPARISONS = [
 ]
 
 
-def summarize_pairs(distance: int, net: str) -> None:
-    """Print the FIG6_COMPARISONS from results/fig6_miscalibrated_d<d>_pairs.csv."""
-    path = RESULTS / f"fig6_miscalibrated_d{distance}_pairs.csv"
+#: Paired comparisons worth reading in the fluctuating-defect experiment.
+FIG7_COMPARISONS = [
+    ("MWPM (calibrated)", "MWPM (nominal)"),              # does recalibration help? (it can only learn the average)
+    ("Corr. MWPM (knows defect)", "Corr. MWPM (avg. noise)"),  # what knowing the defect is worth to matching
+    ("{net} (defect-trained)", "{net} (uniform-trained)"),  # what fine-tuning on defect shots buys
+    ("{net} (defect-trained)", "Corr. MWPM (avg. noise)"),  # vs the best static matcher
+    ("{net} (defect-trained)", "Corr. MWPM (knows defect)"),  # vs the oracle
+]
+
+
+def summarize_pairs(distance: int, net: str, stem: str = "fig6_miscalibrated", comparisons=None) -> None:
+    """Print selected paired comparisons from results/<stem>_d<d>_pairs.csv."""
+    comparisons = comparisons or FIG6_COMPARISONS
+    path = RESULTS / f"{stem}_d{distance}_pairs.csv"
     if not path.exists():
-        print(f"{path.name}: not found (run fig6_miscalibrated.py --distance {distance} first)\n")
+        print(f"{path.name}: not found (run {stem}.py --distance {distance} first)\n")
         return
     import csv
 
     with path.open() as f:
         rows = list(csv.DictReader(f))
-    print(f"== {path.name}: paired ratios (decoder / reference) on the same device shots ==")
-    for a, b in FIG6_COMPARISONS:
+    print(f"== {path.name}: paired ratios (decoder / reference) on the same shots ==")
+    for a, b in comparisons:
         a, b = a.format(net=net), b.format(net=net)
         print(f"  {a}  vs  {b}")
         for r in rows:
@@ -96,3 +107,7 @@ if __name__ == "__main__":
     for d, net in ((3, "MLP"), (5, "CNN")):
         summarize(f"fig6_miscalibrated_d{d}.csv", ref_name="Corr. MWPM (true noise)")
         summarize_pairs(d, net)
+    # Fluctuating defects (written by experiments/fig7_defects.py).
+    for d, net in ((3, "MLP"), (5, "CNN")):
+        summarize(f"fig7_defects_d{d}.csv", ref_name="Corr. MWPM (avg. noise)")
+        summarize_pairs(d, net, stem="fig7_defects", comparisons=FIG7_COMPARISONS)

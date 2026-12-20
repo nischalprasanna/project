@@ -324,7 +324,8 @@ graph, so a network can in principle learn
 - degeneracy (it learns the probability of the *logical outcome*, not of one error),
 - noise that has no clean model at all, such as leakage, crosstalk and drift on real hardware. That
   is the motivation behind Google DeepMind's AlphaQubit, which was trained on simulator data and
-  then fine-tuned on real Sycamore data. Section 8.6 tests a simple version of this idea here.
+  then fine-tuned on real Sycamore data. Sections 8.6 and 8.7 test two simple versions of this
+  idea here.
 
 **What it costs** (and what our results show at small scale):
 
@@ -555,6 +556,78 @@ Code: `src/neural_qec/noise.py`, `src/neural_qec/calibration.py`, `experiments/t
 Data: `results/fig6_miscalibrated_d3.csv`, `results/fig6_miscalibrated_d5.csv` (and `_pairs.csv`
 files for every decoder-vs-decoder comparison), `results/device_noise_sweep.csv`.
 
+### 8.7 Figure 7: fluctuating defects (`results/fig7_defects.png`)
+
+![Figure 7](results/fig7_defects.png)
+
+**The idea.** Figure 6's noise was uneven but *fixed*, so one set of matching weights fit it. Now
+let the noise change from shot to shot: in each shot, with probability 0.5, one random qubit is
+10x noisier (a rough stand-in for a qubit briefly coupling to a defect, or a cosmic-ray hit). No
+single matching graph is right for every shot. The best a static matcher can do is weights for
+the *average* noise. A decoder that looks at the syndrome could, in principle, notice "the
+detectors around qubit 12 are firing a lot, so qubit 12 is probably the bad one" and adjust. That
+is the hoped-for neural advantage.
+
+**How it is simulated** (`src/neural_qec/defects.py`). A Stim circuit has fixed probabilities, so
+`DefectMixture` builds one circuit per case: no defect, or a defect on qubit `q` (made with
+`noise.device_circuit`, multiplier 10 on `q` only). `MixtureSampler` picks a case for every shot,
+samples each case with its own Stim sampler, shuffles, and remembers which case each shot came from
+(`last_keys`).
+
+**The oracle** (`DefectAwareMatching`). For every shot, decode with matching built for exactly that
+shot's noise. That is cheating, since hardware never tells you where the defect is. But it gives
+an upper bound on what adapting to the defect can be worth to matching. Without it, a small
+network gain could not be judged: small compared with what?
+
+**The defect penalty.** At p = 0.5%, the right panels split the LER into shots without a defect
+(light bars) and with one (dark bars). Divide dark by light and you get the *defect penalty*. A
+decoder that adapts to defects should have a smaller penalty, not just a lower LER overall. That is
+how to tell "the network handles the defect" apart from "the network is better in general".
+
+**The probe** (`experiments/defect_detectability.py`). A separate classifier, with the same MLP
+architecture, is trained on the same detection events to answer "is there a defect, and on which
+qubit?". If it can barely tell, no decoder has much to adapt to.
+
+How to read it:
+- One row per distance. Left: LER vs p. Middle: every decoder's LER divided by that of correlated
+  matching built from the *average* noise, on the same shots (below 1 = better). Right: the split.
+- Purple = the oracles. Dashed hollow = network trained only on uniform noise. Solid = the same
+  network fine-tuned on 20M defect shots (it is never told where the defect is).
+
+What it shows:
+- **Knowing the defect helps matching.** The correlated oracle makes 3–13% fewer errors than
+  average-noise correlated matching at every p and both distances. On the defect shots alone, at
+  p = 0.5%, it removes 13% (d = 3) and 9% (d = 5) of the errors.
+- **The networks do not adapt.** Defect penalties at p = 0.5%:
+
+  | | static matchers | correlated oracle | network, uniform-trained | network, defect-trained |
+  |---|---|---|---|---|
+  | d = 3 | 1.94–1.95 | 1.70 | 1.96 | 1.93 |
+  | d = 5 | 1.50–1.53 | 1.39 | 1.53 | 1.53 |
+
+  Fine-tuning barely moved the networks (at most 5% overall, at d = 5), and it did not shrink the
+  penalty the way the oracle does.
+- **Why: one syndrome barely reveals the defect.** The probe's AUC for "is there a defect?" is
+  0.60 (d = 3) and 0.59 (d = 5), where 0.5 is guessing. It names the right qubit in 21% and 15% of
+  defect shots (chance: 6% and 2%), and even on its 10% most confident defect shots it is right
+  only 40% and 37% of the time. The reason is simple counting: at p = 0.5%, a 10x noisier qubit
+  adds on average 0.5 (d = 3) to 0.9 (d = 5) extra faults per shot, on top of about 1 and 5 from the
+  rest of the chip. Most defects leave little or no mark in a single shot.
+- **Ranking.** At d = 3 the MLP still beats every matcher at every p, oracles included. That is its
+  general d = 3 advantage (section 8.4), which is bigger than what knowing the defect is worth. At
+  d = 5 the CNN beats average-noise correlated matching at p <= 0.2%, ties it from 0.3% to 0.7%,
+  loses by 2% at 1%, and loses by 5–7% to the correlated oracle for p >= 0.5%.
+- **Lesson.** To adapt to a defect, a decoder needs evidence of it, and one shot of d rounds holds
+  very little. Real defects usually last for many shots. A decoder that collects evidence *across*
+  shots (or over many more rounds) could find them, and so could matching with a monitor that
+  reweights edges on the fly. That is the next experiment (NOTES.md, CHECK list). This negative result
+  is still worth having, because it comes with a control (the oracle) and an explanation (the probe).
+
+Code: `src/neural_qec/defects.py`, `experiments/train_device_decoder.py --noise defect`,
+`experiments/fig7_defects.py`, `experiments/defect_detectability.py`.
+Data: `results/fig7_defects_d3.csv`, `results/fig7_defects_d5.csv` (plus `_pairs.csv` and
+`_split.csv`), `results/defect_detectability.csv`.
+
 ---
 
 ## 9. Ten interview questions, with answers
@@ -623,9 +696,11 @@ files for every decoder-vs-decoder comparison), `results/device_noise_sweep.csv`
    ASICs or GPUs, and smaller or streaming architectures.
 
 10. **What would you do next?**
-    Test noise that matching *cannot* model, such as defects that make one qubit much worse in
-    some shots and not others: Figure 6 shows that static per-qubit noise is fixed cheaply by
-    recalibrating matching, so that is not where a network wins. Also: train the d = 5 CNN longer (its curve was still edging down at 61M shots, and tripling the
+    Test defects that *persist* across many shots. Figure 6 showed that static per-qubit noise is
+    fixed cheaply by recalibrating matching, and Figure 7 showed that a defect lasting only one shot
+    leaves too faint a trace for any decoder to find. A defect that lasts for thousands of shots can
+    be spotted from accumulated statistics, and that is where a learning decoder (or an adaptive
+    matcher) could pull ahead. Also: train the d = 5 CNN longer (its curve was still edging down at 61M shots, and tripling the
     steps already moved it from losing to MWPM at high p to tying correlated matching), try a recurrent or transformer decoder that
     processes one round at a time (as AlphaQubit does), test on X-basis memory and more rounds,
     compare against an exact maximum-likelihood decoder at d = 3, and fine-tune on noise models with
@@ -639,6 +714,18 @@ files for every decoder-vs-decoder comparison), `results/device_noise_sweep.csv`
    fine-tuning. Afterwards the ranking was the same as with uniform noise. Networks should help most
    when the noise breaks matching's assumptions (correlated or fluctuating errors), not when it
    only changes the weights.
+
+**Bonus 2. You fine-tuned your network on fluctuating defects and it did not improve. Did the
+network fail, or is the task impossible?**
+   I used two controls to tell. First, an oracle matcher that is told the defect location makes
+   3–13% fewer errors, so there *is* something to gain. Second, I split the error rate into shots
+   with and without a defect: the network's defect penalty stayed at the static matcher's level
+   (1.53x at d = 5), while the oracle's dropped to 1.39x. So the network did not adapt. To find out
+   why, I trained a separate classifier just to detect the defect from the syndrome. Its AUC was
+   only about 0.6, because a 10x noisier qubit adds less than one extra fault per shot. The limit is
+   mostly the information in a single shot, not the network. That probe is a lower bound, though, so
+   I would not claim it is strictly impossible. The fix is to give the decoder more evidence, such as
+   defects that persist across shots.
 
 ---
 

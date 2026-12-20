@@ -78,3 +78,13 @@ DEFECT_STRENGTH = 10.0
 
 def defect_checkpoint_path(kind: str, distance: int) -> Path:
     return CHECKPOINTS / f"{kind}_d{distance}_defect.pt"
+
+
+def defect_calibration_seed(distance: int, p: float) -> int:
+    """Seeds for the defect-mixture shots matching is recalibrated on."""
+    return 4_000_000 + 1000 * distance + round(p * 1e5)
+
+
+def defect_test_seed(distance: int, p: float) -> int:
+    """Seeds for held-out defect-mixture test shots."""
+    return 5_000_000 + 1000 * distance + round(p * 1e5)

@@ -85,7 +85,55 @@ Every decoder then decodes the same held-out device shots:
   p >= 0.5% (McNemar p = 0.015 to 8e-12).
 - **Honest conclusion: uneven per-qubit noise is not where neural decoders gain an edge.** Matching
   can be recalibrated in seconds from a few million shots, because this kind of noise still fits
-  its model. The next test is noise that does *not* fit it (see NOTES.md, CHECK list).
+  its model. The next test is noise that does *not* fit it (Figure 7).
+
+### Fluctuating defects (Figure 7)
+
+Some noise cannot be written into any fixed matching graph. Here, in each shot, with probability
+0.5, one random qubit is 10x noisier for that shot only (`src/neural_qec/defects.py`; a crude
+stand-in for things like cosmic-ray hits and two-level-system defects). The best a fixed matching
+graph can do is use the *average* noise. The idea being tested: a network sees the
+syndrome, so it might notice where the defect is and adapt to it within the shot. Every decoder
+decodes the same held-out shots:
+
+- matching built for uniform noise ("nominal"), and matching recalibrated from 2M mixture shots,
+- **correlated matching built from the exact average noise**, the reference line (at d = 3 for
+  p <= 0.2%, plain calibrated MWPM beats it, as in Figure 6),
+- two **oracles** that are told which qubit was defective in each shot and use matching built for
+  exactly that noise. Real hardware never tells you this. They show what knowing the defect is worth,
+- the uniform-trained networks, and the same networks **fine-tuned on 20M defect shots**, never
+  told where the defect is.
+
+**What it says**
+
+- **Knowing the defect is worth 3–13% to correlated matching** (oracle vs average noise: 0.87–0.97
+  at d = 3, 0.92–0.96 at d = 5, significant at every p). On the shots that *have* a defect, at
+  p = 0.5%, it removes 13% (d = 3) and 9% (d = 5) of the errors.
+- **The networks do not learn to find the defect.** Fine-tuning on defect shots changed almost
+  nothing: at d = 3 the MLP is unchanged except a 2% gain at p = 0.5%; at d = 5 the CNN improves
+  1–5% (significant at 4 of 8 error rates). And the gain is not defect-specific. At p = 0.5% a
+  defect multiplies every static matcher's LER by about the same factor (1.94–1.95 at d = 3, 1.50–1.53 at d = 5). The correlated oracle
+  brings that factor down to 1.70 and 1.39. The fine-tuned networks stay at 1.93 and 1.53 (1.96
+  and 1.53 before fine-tuning). At d = 5 the CNN's small gain is the same on shots with and
+  without a defect (`results/fig7_defects_d<d>_split.csv`).
+- **Why: a single syndrome barely reveals the defect.** A separate classifier trained only to
+  spot the defect from the detection events (`experiments/defect_detectability.py`) gets an AUC of
+  0.60 (d = 3) and 0.59 (d = 5) for "is there a defect?", where 0.5 is guessing. It names the right
+  qubit in 21% (d = 3) and 15% (d = 5) of defect shots, against chance levels of 6% and 2%. At
+  p = 0.5%, a 10x noisier qubit adds on average 0.5 (d = 3) to 0.9 (d = 5) extra faults per shot,
+  on top of about 1 and 5 from the rest of the chip, so most defects leave no clear mark. This probe
+  is a lower bound: a bigger model might extract more.
+- **Ranking against matching.** At d = 3 the fine-tuned MLP still beats every matcher at every p,
+  oracles included (0.65–0.91 vs average-noise correlated matching, 0.74–0.97 vs the correlated
+  oracle). That comes from its general advantage at d = 3 (Figure 3), not from handling defects. At
+  d = 5 the fine-tuned CNN beats every plain (uncorrelated) matcher at every p, the plain oracle
+  included. It beats average-noise correlated matching for p <= 0.2% (0.74–0.86), ties it
+  from 0.3% to 0.7%, and is 2% worse at 1% (p = 4e-4). The correlated oracle beats it by 5–7% for
+  p >= 0.5% (McNemar p = 0.003 to 6e-24).
+- **Honest conclusion: in this setup, per-shot defects do not give neural decoders an edge.**
+  The defect is too faint in one shot for a network to find it. Real defects usually last many
+  shots, and detecting them across shots is a different (and more promising) experiment
+  (see NOTES.md, CHECK list).
 
 ## Figures
 
@@ -97,6 +145,7 @@ Every decoder then decodes the same held-out device shots:
 | ![Fig 4](results/fig4_compare_d5.png) | **Figure 4. d = 5 comparison.** The CNN (60k training steps) is below MWPM at every p and tracks correlated MWPM. The MLP beats MWPM only at low p and loses at 1%. |
 | ![Fig 5](results/fig5_decode_time.png) | **Figure 5. Decode time per shot** (log scale), batched throughput and single-shot latency, with 1 and 4 CPU threads for the networks. At equal threads (1), matching's throughput is 7x to 104x higher than the networks'. Even the 4-thread MLP is 2.4x (d = 5) to 6.7x (d = 3) slower than single-threaded matching. |
 | ![Fig 6](results/fig6_miscalibrated.png) | **Figure 6. A miscalibrated device.** Left: the simulated chip, with each qubit's error-rate multiplier. Middle: LER vs p on device shots. Right: ratio to correlated MWPM told the true noise, on the same shots. Gray = matching that assumes uniform noise, green = recalibrated from data, blue/cyan = told the true noise, dashed hollow = network trained on uniform noise, solid = fine-tuned on the device. At d = 3 correlated matching is weak at low p (as in Figure 1), so plain MWPM sits below the reference line there. |
+| ![Fig 7](results/fig7_defects.png) | **Figure 7. Fluctuating defects** (top d = 3, bottom d = 5). Left: LER vs p. Middle: ratio to correlated matching built from the average noise, on the same shots. Purple = oracles told which qubit is defective in each shot; dashed hollow = network trained on uniform noise, solid = fine-tuned on defect shots. Right: at p = 0.5%, LER on shots without (light) and with (dark) a defect. Only the oracles shrink the gap between the two bars. |
 
 ## Where the neural decoder loses (read this before quoting results)
 
@@ -108,6 +157,10 @@ Every decoder then decodes the same held-out device shots:
   (20M shots, 30 CPU-minutes for the d = 5 CNN) to recover from a stale noise model, while matching
   recovers fully from 2M shots in seconds. Afterwards the d = 5 CNN is 5% worse than correlated matching
   told the true noise for p >= 0.5%.
+- **With fluctuating defects (Figure 7) the networks do not adapt.** Fine-tuning on defect shots
+  does not shrink their defect penalty at all, while an oracle matcher that is told the defect does.
+  At d = 5 the fine-tuned CNN is 2% worse than average-noise correlated matching at p = 1%, and
+  5–7% worse than the correlated oracle for p >= 0.5%.
 - **The networks are not told p, but matching is.** That is a handicap for the networks. On the other
   hand, both networks were trained on the same noise model they were tested on. On a mismatched or
   drifting noise model neither side's numbers here would hold.
@@ -145,7 +198,12 @@ and copy the values.
   `[R]` = (1 − ratio) × 100 for "CNN (device-trained) vs MWPM (calibrated)" at d = 5, p = 0.005, both printed
   by `summarize_results.py` from `fig6_miscalibrated_d5_pairs.csv`. If you use this bullet, be ready to say that
   correlated matching told the true noise still beats the network there.
-- *Wrote a 10-section learning guide and a 61-test pytest suite covering simulation, decoding and statistics.*
+- *Tested whether neural decoders adapt to per-shot qubit defects, using an oracle decoder as an upper
+  bound and a classifier probe that showed a single syndrome barely reveals the defect (AUC **[A]**),
+  explaining why fine-tuned networks gained no defect-specific advantage.*
+  `[A]` = `detect_auc` at d = 5 in `results/defect_detectability.csv` (round to 2 digits). This is a
+  negative result; say so. It shows you can design a control and explain a null result.
+- *Wrote a 10-section learning guide and a 67-test pytest suite covering simulation, decoding and statistics.*
 
 Interviewers will ask about the losses as much as the wins. LEARNING.md section 9 has the answers.
 
@@ -158,7 +216,7 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 pip install -e .
-python -m pytest            # 61 tests, under a minute
+python -m pytest            # 67 tests, under a minute
 ```
 
 `requirements.txt` pins the versions used for the results below (stim 1.16.0,
@@ -175,10 +233,11 @@ python fig1_matching_threshold.py --plot
 python fig3_compare_d3.py --plot
 python fig4_compare_d5.py --plot
 python fig6_miscalibrated.py --plot
+python fig7_defects.py --plot
 python summarize_results.py          # prints every headline number from the CSVs
 ```
 
-To regenerate everything from scratch (about 3.5 hours on a 4-core CPU), run `./run_all.sh`,
+To regenerate everything from scratch (about 4.5 hours on a 4-core CPU), run `./run_all.sh`,
 or the steps in it one at a time. Each experiment script's docstring says what it does
 and what it writes.
 
@@ -197,6 +256,7 @@ src/neural_qec/
   stats.py           Wilson intervals, McNemar test, paired ratio interval
   noise.py           uneven per-qubit noise: the simulated 'device' for Figure 6
   calibration.py     recalibrate matching's edge weights from detection events (p_ij method)
+  defects.py         fluctuating defects (one random qubit 10x noisier per shot), defect-aware oracle
   plotting.py        shared plot style
 experiments/
   settings.py                  p sweep, shot budgets, seed policy (shared by all scripts)
@@ -208,13 +268,15 @@ experiments/
   fig5_decode_time.py          Figure 5
   paired_vs_correlated.py      re-decode the fig3/fig4 shots with correlated MWPM as the reference
   device_noise_sweep.py        how much a stale noise model costs matching, several devices
-  train_device_decoder.py      fine-tune a trained network on device shots
+  train_device_decoder.py      fine-tune a trained network on device or defect shots
   fig6_miscalibrated.py        Figure 6
+  fig7_defects.py              Figure 7
+  defect_detectability.py      how much one syndrome reveals about the defect (supports Figure 7)
   summarize_results.py         headline numbers from the CSVs
   demo_error_chains.py         learning demo: inject errors, watch detectors fire
 results/      CSV + PNG for every figure, training logs (cnn_d5_20k_steps/: the archived shorter CNN run)
 checkpoints/  trained models
-tests/        pytest suite for simulation, matching, statistics, evaluation, models, device noise, calibration
+tests/        pytest suite for simulation, matching, statistics, evaluation, models, device noise, calibration, defects
 ```
 
 ## Method in one screen
@@ -237,14 +299,18 @@ tests/        pytest suite for simulation, matching, statistics, evaluation, mod
   mean 1, fixed seed chosen before any result). Matching is built three ways: uniform model, recalibrated
   from 2M device shots (p_ij), true device model. Networks are fine-tuned from the uniform checkpoints on
   20M device shots. Separate seed ranges for calibration and device test shots (`experiments/settings.py`).
+- **Fluctuating defects (Figure 7)**: per shot, with probability 0.5, one uniformly random qubit gets a 10x
+  error-rate multiplier (both values fixed before any result). Shots are drawn from a mixture of Stim
+  circuits, one per defect location. Oracles read the true defect location of each shot. Networks are
+  fine-tuned from the uniform checkpoints on 20M mixture shots. Again, separate seed ranges.
 
 ## Limitations
 
 - Small codes only (d = 3, 5). The interesting regime for real hardware is d >= 7, where
   matching still scales and neural decoders need far more data and compute.
-- Simulated noise: uniform circuit-level depolarizing, plus one kind of device-like noise (uneven
-  per-qubit rates, Figure 6) that matching can still model. Neural decoders are most interesting on
-  noise with *no* clean model (fluctuating defects, leakage, real hardware), which is not tested here.
+- Simulated noise: uniform circuit-level depolarizing, plus uneven per-qubit rates (Figure 6) and
+  per-shot fluctuating defects (Figure 7). Defects that persist across many shots, leakage, and real
+  hardware data are not tested. Those are where a decoder that learns from data could matter most.
 - Z-basis memory only. X-basis memory has the same structure but is not run.
 - Decode times are from one 4-core CPU with no GPU and are not optimised. Only the
   ratios between decoders mean much.

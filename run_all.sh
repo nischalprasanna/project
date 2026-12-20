@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Reproduce every result in results/ from scratch (about 3.5 hours on a 4-core CPU).
+# Reproduce every result in results/ from scratch (about 4.5 hours on a 4-core CPU).
 # Each step can also be run on its own. See README.md, "Reproduce".
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -22,5 +22,10 @@ python train_device_decoder.py --kind mlp --distance 3      # ~1 min, fine-tune 
 python train_device_decoder.py --kind cnn --distance 5      # ~30 min
 python fig6_miscalibrated.py --distance 3                   # ~3 min
 python fig6_miscalibrated.py --distance 5                   # ~15 min
+python train_device_decoder.py --kind mlp --distance 3 --noise defect   # ~2 min
+python train_device_decoder.py --kind cnn --distance 5 --noise defect   # ~35 min
+python fig7_defects.py --distance 3                         # ~4 min
+python fig7_defects.py --distance 5                         # ~20 min
+python defect_detectability.py                              # ~4 min, does one syndrome reveal the defect?
 python demo_error_chains.py                                 # learning demo, prints a table
 python summarize_results.py                                 # headline numbers for the README

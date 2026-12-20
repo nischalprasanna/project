@@ -1,0 +1,72 @@
+d=5 p=0.001   MWPM (nominal)             shots=  2800000 errors=   500 LER=1.786e-04 [1.64e-04, 1.95e-04]  vs ref p=5.5e-06
+d=5 p=0.001   MWPM (calibrated)          shots=  2800000 errors=   492 LER=1.757e-04 [1.61e-04, 1.92e-04]  vs ref p=3.7e-05
+d=5 p=0.001   Corr. MWPM (avg. noise)    shots=  2800000 errors=   405 LER=1.446e-04 [1.31e-04, 1.59e-04]  vs ref p=1
+d=5 p=0.001   MWPM (knows defect)        shots=  2800000 errors=   461 LER=1.646e-04 [1.50e-04, 1.80e-04]  vs ref p=0.0075
+d=5 p=0.001   Corr. MWPM (knows defect)  shots=  2800000 errors=   377 LER=1.346e-04 [1.22e-04, 1.49e-04]  vs ref p=0.0015
+d=5 p=0.001   CNN (uniform-trained)      shots=  2800000 errors=   312 LER=1.114e-04 [9.97e-05, 1.24e-04]  vs ref p=3.6e-07
+d=5 p=0.001   CNN (defect-trained)       shots=  2800000 errors=   300 LER=1.071e-04 [9.57e-05, 1.20e-04]  vs ref p=4.2e-09
+d=5 p=0.0015  MWPM (nominal)             shots=  1000000 errors=   547 LER=5.470e-04 [5.03e-04, 5.95e-04]  vs ref p=1.2e-09
+d=5 p=0.0015  MWPM (calibrated)          shots=  1000000 errors=   551 LER=5.510e-04 [5.07e-04, 5.99e-04]  vs ref p=5e-10
+d=5 p=0.0015  Corr. MWPM (avg. noise)    shots=  1000000 errors=   418 LER=4.180e-04 [3.80e-04, 4.60e-04]  vs ref p=1
+d=5 p=0.0015  MWPM (knows defect)        shots=  1000000 errors=   521 LER=5.210e-04 [4.78e-04, 5.68e-04]  vs ref p=1.8e-06
+d=5 p=0.0015  Corr. MWPM (knows defect)  shots=  1000000 errors=   384 LER=3.840e-04 [3.47e-04, 4.24e-04]  vs ref p=0.00027
+d=5 p=0.0015  CNN (uniform-trained)      shots=  1000000 errors=   372 LER=3.720e-04 [3.36e-04, 4.12e-04]  vs ref p=0.015
+d=5 p=0.0015  CNN (defect-trained)       shots=  1000000 errors=   353 LER=3.530e-04 [3.18e-04, 3.92e-04]  vs ref p=0.00049
+d=5 p=0.002   MWPM (nominal)             shots=   400000 errors=   555 LER=1.388e-03 [1.28e-03, 1.51e-03]  vs ref p=4.6e-11
+d=5 p=0.002   MWPM (calibrated)          shots=   400000 errors=   543 LER=1.357e-03 [1.25e-03, 1.48e-03]  vs ref p=3.3e-09
+d=5 p=0.002   Corr. MWPM (avg. noise)    shots=   400000 errors=   417 LER=1.043e-03 [9.47e-04, 1.15e-03]  vs ref p=1
+d=5 p=0.002   MWPM (knows defect)        shots=   400000 errors=   526 LER=1.315e-03 [1.21e-03, 1.43e-03]  vs ref p=2.9e-07
+d=5 p=0.002   Corr. MWPM (knows defect)  shots=   400000 errors=   389 LER=9.725e-04 [8.81e-04, 1.07e-03]  vs ref p=0.0037
+d=5 p=0.002   CNN (uniform-trained)      shots=   400000 errors=   371 LER=9.275e-04 [8.38e-04, 1.03e-03]  vs ref p=0.014
+d=5 p=0.002   CNN (defect-trained)       shots=   400000 errors=   358 LER=8.950e-04 [8.07e-04, 9.93e-04]  vs ref p=0.0011
+d=5 p=0.003   MWPM (nominal)             shots=   200000 errors=   845 LER=4.225e-03 [3.95e-03, 4.52e-03]  vs ref p=5e-20
+d=5 p=0.003   MWPM (calibrated)          shots=   200000 errors=   827 LER=4.135e-03 [3.86e-03, 4.43e-03]  vs ref p=1.3e-16
+d=5 p=0.003   Corr. MWPM (avg. noise)    shots=   200000 errors=   616 LER=3.080e-03 [2.85e-03, 3.33e-03]  vs ref p=1
+d=5 p=0.003   MWPM (knows defect)        shots=   200000 errors=   802 LER=4.010e-03 [3.74e-03, 4.30e-03]  vs ref p=3e-13
+d=5 p=0.003   Corr. MWPM (knows defect)  shots=   200000 errors=   583 LER=2.915e-03 [2.69e-03, 3.16e-03]  vs ref p=0.0072
+d=5 p=0.003   CNN (uniform-trained)      shots=   200000 errors=   640 LER=3.200e-03 [2.96e-03, 3.46e-03]  vs ref p=0.32
+d=5 p=0.003   CNN (defect-trained)       shots=   200000 errors=   619 LER=3.095e-03 [2.86e-03, 3.35e-03]  vs ref p=0.93
+d=5 p=0.004   MWPM (nominal)             shots=   200000 errors=  1859 LER=9.295e-03 [8.88e-03, 9.73e-03]  vs ref p=5.7e-37
+d=5 p=0.004   MWPM (calibrated)          shots=   200000 errors=  1812 LER=9.060e-03 [8.65e-03, 9.48e-03]  vs ref p=2.2e-28
+d=5 p=0.004   Corr. MWPM (avg. noise)    shots=   200000 errors=  1406 LER=7.030e-03 [6.67e-03, 7.41e-03]  vs ref p=1
+d=5 p=0.004   MWPM (knows defect)        shots=   200000 errors=  1748 LER=8.740e-03 [8.34e-03, 9.16e-03]  vs ref p=8.6e-21
+d=5 p=0.004   Corr. MWPM (knows defect)  shots=   200000 errors=  1305 LER=6.525e-03 [6.18e-03, 6.89e-03]  vs ref p=7.1e-08
+d=5 p=0.004   CNN (uniform-trained)      shots=   200000 errors=  1362 LER=6.810e-03 [6.46e-03, 7.18e-03]  vs ref p=0.2
+d=5 p=0.004   CNN (defect-trained)       shots=   200000 errors=  1345 LER=6.725e-03 [6.38e-03, 7.09e-03]  vs ref p=0.073
+d=5 p=0.005   MWPM (nominal)             shots=   200000 errors=  3499 LER=1.750e-02 [1.69e-02, 1.81e-02]  vs ref p=9.1e-52
+d=5 p=0.005   MWPM (calibrated)          shots=   200000 errors=  3410 LER=1.705e-02 [1.65e-02, 1.76e-02]  vs ref p=9.5e-39
+d=5 p=0.005   Corr. MWPM (avg. noise)    shots=   200000 errors=  2776 LER=1.388e-02 [1.34e-02, 1.44e-02]  vs ref p=1
+d=5 p=0.005   MWPM (knows defect)        shots=   200000 errors=  3313 LER=1.656e-02 [1.60e-02, 1.71e-02]  vs ref p=8.4e-28
+d=5 p=0.005   Corr. MWPM (knows defect)  shots=   200000 errors=  2565 LER=1.282e-02 [1.23e-02, 1.33e-02]  vs ref p=1.4e-17
+d=5 p=0.005   CNN (uniform-trained)      shots=   200000 errors=  2740 LER=1.370e-02 [1.32e-02, 1.42e-02]  vs ref p=0.46
+d=5 p=0.005   CNN (defect-trained)       shots=   200000 errors=  2704 LER=1.352e-02 [1.30e-02, 1.40e-02]  vs ref p=0.13
+  split d=5 p=0.005 MWPM (nominal)             no defect LER=1.413e-02
+  split d=5 p=0.005 MWPM (nominal)             defect    LER=2.116e-02
+  split d=5 p=0.005 MWPM (calibrated)          no defect LER=1.379e-02
+  split d=5 p=0.005 MWPM (calibrated)          defect    LER=2.079e-02
+  split d=5 p=0.005 Corr. MWPM (avg. noise)    no defect LER=1.100e-02
+  split d=5 p=0.005 Corr. MWPM (avg. noise)    defect    LER=1.681e-02
+  split d=5 p=0.005 MWPM (knows defect)        no defect LER=1.413e-02
+  split d=5 p=0.005 MWPM (knows defect)        defect    LER=1.952e-02
+  split d=5 p=0.005 Corr. MWPM (knows defect)  no defect LER=1.094e-02
+  split d=5 p=0.005 Corr. MWPM (knows defect)  defect    LER=1.522e-02
+  split d=5 p=0.005 CNN (uniform-trained)      no defect LER=1.123e-02
+  split d=5 p=0.005 CNN (uniform-trained)      defect    LER=1.721e-02
+  split d=5 p=0.005 CNN (defect-trained)       no defect LER=1.105e-02
+  split d=5 p=0.005 CNN (defect-trained)       defect    LER=1.693e-02
+d=5 p=0.007   MWPM (nominal)             shots=   200000 errors=  8554 LER=4.277e-02 [4.19e-02, 4.37e-02]  vs ref p=8.3e-88
+d=5 p=0.007   MWPM (calibrated)          shots=   200000 errors=  8284 LER=4.142e-02 [4.06e-02, 4.23e-02]  vs ref p=1.6e-54
+d=5 p=0.007   Corr. MWPM (avg. noise)    shots=   200000 errors=  7120 LER=3.560e-02 [3.48e-02, 3.64e-02]  vs ref p=1
+d=5 p=0.007   MWPM (knows defect)        shots=   200000 errors=  8254 LER=4.127e-02 [4.04e-02, 4.22e-02]  vs ref p=4.5e-52
+d=5 p=0.007   Corr. MWPM (knows defect)  shots=   200000 errors=  6731 LER=3.365e-02 [3.29e-02, 3.45e-02]  vs ref p=5.7e-22
+d=5 p=0.007   CNN (uniform-trained)      shots=   200000 errors=  7300 LER=3.650e-02 [3.57e-02, 3.73e-02]  vs ref p=0.018
+d=5 p=0.007   CNN (defect-trained)       shots=   200000 errors=  7127 LER=3.564e-02 [3.48e-02, 3.65e-02]  vs ref p=0.94
+d=5 p=0.01    MWPM (nominal)             shots=   200000 errors= 19869 LER=9.935e-02 [9.80e-02, 1.01e-01]  vs ref p=3.7e-108
+d=5 p=0.01    MWPM (calibrated)          shots=   200000 errors= 19400 LER=9.700e-02 [9.57e-02, 9.83e-02]  vs ref p=8.8e-64
+d=5 p=0.01    Corr. MWPM (avg. noise)    shots=   200000 errors= 17552 LER=8.776e-02 [8.65e-02, 8.90e-02]  vs ref p=1
+d=5 p=0.01    MWPM (knows defect)        shots=   200000 errors= 19221 LER=9.610e-02 [9.48e-02, 9.74e-02]  vs ref p=2.2e-52
+d=5 p=0.01    Corr. MWPM (knows defect)  shots=   200000 errors= 16771 LER=8.385e-02 [8.26e-02, 8.51e-02]  vs ref p=9.6e-33
+d=5 p=0.01    CNN (uniform-trained)      shots=   200000 errors= 18159 LER=9.080e-02 [8.95e-02, 9.21e-02]  vs ref p=4.5e-07
+d=5 p=0.01    CNN (defect-trained)       shots=   200000 errors= 17976 LER=8.988e-02 [8.86e-02, 9.11e-02]  vs ref p=0.00037
+wrote /home/user/project/results/fig7_defects_d5.csv, /home/user/project/results/fig7_defects_d5_pairs.csv, /home/user/project/results/fig7_defects_d5_split.csv
+wrote /home/user/project/results/fig7_defects.png
