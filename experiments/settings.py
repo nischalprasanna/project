@@ -62,3 +62,19 @@ def device_test_seed(distance: int, p: float) -> int:
 
 def device_checkpoint_path(kind: str, distance: int) -> Path:
     return CHECKPOINTS / f"{kind}_d{distance}_device.pt"
+
+
+# ---------------------------------------------------------------------------
+# Fluctuating-defect experiment (fig7_defects.py, train_defect_decoder.py).
+# See src/neural_qec/defects.py and LEARNING.md section 8.7.
+# Fixed here before any defect result was computed.
+# ---------------------------------------------------------------------------
+
+#: Probability that a shot has a defective qubit.
+DEFECT_PROB = 0.5
+#: Error-rate multiplier of the defective qubit in that shot.
+DEFECT_STRENGTH = 10.0
+
+
+def defect_checkpoint_path(kind: str, distance: int) -> Path:
+    return CHECKPOINTS / f"{kind}_d{distance}_defect.pt"
