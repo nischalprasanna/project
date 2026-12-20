@@ -8,8 +8,9 @@ Writes:
     checkpoints/<kind>_d<distance>.pt          (weights + config, loaded by the figure scripts)
     results/training_<kind>_d<distance>.csv    (validation curve, plotted by fig2)
 
-The hyperparameters below were picked to fit a 4-core CPU in under about an hour per model.
-NOTES.md records what was tried and why.
+The hyperparameters below were picked to fit a 4-core CPU: 4 to 20 minutes per model, except
+the d = 5 CNN, which takes about 65 minutes for 60k steps. Its first 20k-step run lost to
+matching at high p (archived in results/cnn_d5_20k_steps/). NOTES.md records what was tried and why.
 """
 
 import argparse
@@ -30,7 +31,7 @@ PRESETS = {
     ("mlp", 3): dict(model=dict(hidden=256, depth=3), steps=30_000, batch_size=2048),
     ("cnn", 3): dict(model=dict(channels=32, depth=4, hidden=128), steps=20_000, batch_size=1024),
     ("mlp", 5): dict(model=dict(hidden=512, depth=4), steps=40_000, batch_size=2048),
-    ("cnn", 5): dict(model=dict(channels=48, depth=5, hidden=256), steps=20_000, batch_size=1024),
+    ("cnn", 5): dict(model=dict(channels=48, depth=5, hidden=256), steps=60_000, batch_size=1024),
 }
 
 

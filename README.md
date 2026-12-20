@@ -23,7 +23,13 @@ Every number comes from `results/*.csv`. Regenerate the table with `python exper
 | 3 | Correlated MWPM | 1.69% [1.63, 1.74] | 0.965 |
 | 3 | **MLP** | **1.49% [1.43, 1.54]** | **0.849** |
 | 3 | CNN | 1.53% [1.48, 1.58] | 0.874 |
-TBD_D5_TABLE
+| 5 | MWPM (PyMatching) | 1.36% [1.31, 1.41] | 1 |
+| 5 | **Correlated MWPM** | **1.09% [1.04, 1.14]** | **0.802** |
+| 5 | MLP | 1.33% [1.28, 1.38] | 0.976 |
+| 5 | CNN | 1.11% [1.06, 1.15] | 0.814 |
+
+At d = 5, p = 0.5%, the CNN and correlated MWPM are statistically tied (paired ratio CNN / correlated
+1.015 [0.978, 1.054], McNemar p = 0.45, from `results/paired_vs_correlated.csv`).
 
 **What this says**
 
@@ -31,7 +37,17 @@ TBD_D5_TABLE
   0.1% to 1%, by 11–21% (MLP) and 8–19% (CNN), with McNemar p < 1e-10 at every point. They
   also beat correlated matching. They generalize below the training range: p = 0.1% and 0.15% were
   never in the training mix.
-TBD_D5_BULLETS
+- **At d = 5 the CNN beats plain matching everywhere and roughly ties correlated matching.**
+  Against MWPM its ratio is 0.62 to 0.90 at all 8 error rates (McNemar p < 1e-11 everywhere). Against
+  correlated MWPM, on the same shots, it is clearly better at p = 0.1% (ratio 0.72, p = 3e-11) and clearly
+  worse at p = 1% (1.04, p = 2e-8). In between, the ratio runs from 0.91 to 1.04 and the differences
+  are either not significant (0.15%, 0.3% to 0.5%) or only marginal (0.2%: better, p = 0.03; 0.7%:
+  worse, p = 0.04). With 16 tests in that table, treat those two marginal results as ties.
+- **The d = 5 MLP is the weak one.** It beats plain MWPM only below 0.5% (ratio 0.79 to 0.95, the last one
+  marginal at p = 0.04), ties it at 0.5% to 0.7%, and loses at 1% (1.06, p = 1e-18). It is 22% to 26% worse than correlated matching
+  from 0.3% up.
+- **Training budget decided the d = 5 result.** The same CNN trained for 20k instead of 60k steps lost
+  to plain MWPM at 0.7% and 1%. That run is archived in `results/cnn_d5_20k_steps/` (see NOTES.md).
 - **Matching is far faster.** At d = 5, PyMatching decodes a shot in 2.2 µs (batched) on one CPU
   thread. The MLP takes 16 µs and the CNN 112 µs on one thread. Single-shot latency is worse
   still for the networks (Figure 5). These networks are not real-time decoders.
@@ -41,14 +57,20 @@ TBD_D5_BULLETS
 | | |
 |---|---|
 | ![Fig 1](results/fig1_matching_threshold.png) | **Figure 1. Matching baselines, d = 3, 5, 7.** Curves cross near the threshold (about 0.7% for MWPM). Low-p slopes of 1.84, 2.96 and 3.99 match the expected (d+1)/2. Correlated matching helps at d = 5 and 7 but *hurts* at d = 3 for low p (see NOTES.md). |
-| ![Fig 2](results/fig2_training_curves.png) | **Figure 2. Training curves.** Validation LER vs training shots, with matching on the same validation shots as dashed lines. TBD_D5_FIG2_CAPTION |
+| ![Fig 2](results/fig2_training_curves.png) | **Figure 2. Training curves.** Validation LER vs training shots, with matching on the same validation shots as dashed lines. At d = 3 the MLP drops below MWPM's validation LER after about 4M shots and the CNN after about 5M; both level off near 1.5%. At d = 5 the CNN needs about 3x fewer shots than the MLP to reach the same LER, and ends (61M shots) level with correlated MWPM. |
 | ![Fig 3](results/fig3_compare_d3.png) | **Figure 3. d = 3 comparison.** Left: LER vs p. Right: ratio to MWPM on the same shots, with paired 95% intervals. Both networks are below 1 at every p. |
-| ![Fig 4](results/fig4_compare_d5.png) | **Figure 4. d = 5 comparison.** TBD_D5_FIG4_CAPTION |
+| ![Fig 4](results/fig4_compare_d5.png) | **Figure 4. d = 5 comparison.** The CNN (60k training steps) is below MWPM at every p and tracks correlated MWPM. The MLP beats MWPM only at low p and loses at 1%. |
 | ![Fig 5](results/fig5_decode_time.png) | **Figure 5. Decode time per shot** (log scale), batched throughput and single-shot latency, with 1 and 4 CPU threads for the networks. At equal threads (1), matching's throughput is 7x to 104x higher than the networks'. Even the 4-thread MLP is 2.4x (d = 5) to 6.7x (d = 3) slower than single-threaded matching. |
 
 ## Where the neural decoder loses (read this before quoting results)
 
-TBD_D5_LOSES
+- **Against correlated matching at d = 5.** The MLP is 22% to 26% worse for p >= 0.3% (McNemar p < 1e-7).
+  The CNN is 4% worse at p = 1% (p = 2e-8) and statistically tied over most of the range. It only
+  clearly wins at the lowest p, 0.1%. See `results/paired_vs_correlated.csv`.
+- **The d = 5 MLP loses even to plain matching at p = 1%** (ratio 1.06, p = 1e-18).
+- **The networks are not told p, but matching is.** That is a handicap for the networks. On the other
+  hand, both networks were trained on the same noise model they were tested on. On a mismatched or
+  drifting noise model neither side's numbers here would hold.
 - **Compute.** Training took minutes (d = 3) to over an hour (d = 5 CNN) of CPU time. Matching
   needs no training and works at any p, any distance and any noise model that Stim can describe.
 - **Speed.** See Figure 5: with one thread each, matching's batched throughput is 7x to 104x
@@ -62,16 +84,19 @@ No numbers are filled in on purpose. Every placeholder names the file and row it
 so the bullet stays true if you re-run anything. Run `python experiments/summarize_results.py`
 and copy the values.
 
-- *Built a PyTorch neural-network decoder for the rotated surface code (d = 3, 5), trained on
-  Stim simulations of circuit-level depolarizing noise, that lowered the logical error rate by
-  **[X]%** versus minimum-weight perfect matching at d = 3.*
+- *Built PyTorch neural-network decoders (MLP, CNN) for the rotated surface code (d = 3, 5), trained on
+  Stim simulations of circuit-level depolarizing noise, that lowered the logical error rate versus
+  minimum-weight perfect matching by **[X]%** at d = 3 and **[W]%** at d = 5.*
   `[X]` = the "MLP ... % lower" headline for `fig3_compare_d3.csv` printed by `summarize_results.py` (p = 0.5%).
+  `[W]` = the "CNN ... % lower" headline for `fig4_compare_d5.csv` printed by `summarize_results.py` (p = 0.5%).
 - *Benchmarked neural (MLP, CNN) and matching decoders (PyMatching, correlated matching) on
   **[N]** million shared held-out shots, using Wilson confidence intervals and McNemar paired tests.*
   `[N]` = the sum of the `shots` column over the MWPM rows of `fig3_compare_d3.csv` and `fig4_compare_d5.csv`.
-- *Found and documented the regimes where the neural decoder loses: at d = 5 it trails correlated
-  matching by **[Y]%** at p = 0.5%, and decodes **[Z]x** slower than PyMatching on one CPU thread.*
-  `[Y]` = 1 − LER(correlated MWPM) / LER(best network) at p = 0.005 in `fig4_compare_d5.csv`.
+- *Found and documented where the neural decoder falls short: at d = 5 the best network only ties
+  correlated matching (LER ratio **[Y]** at p = 0.5%, not significant) and decodes **[Z]x** slower
+  than PyMatching on one CPU thread.*
+  `[Y]` = the "vs Correlated MWPM" ratio of the CNN at d = 5, p = 0.005, in the `paired_vs_correlated.csv`
+  block printed by `summarize_results.py`. Quote it with its interval; do not call it a win or a loss.
   `[Z]` = `us_per_shot_mean` of the network ÷ that of MWPM, mode `throughput`, threads 1, d = 5, in `fig5_decode_time.csv`.
 - *Wrote a 10-section learning guide and a 50-test pytest suite covering simulation, decoding and statistics.*
 
@@ -86,7 +111,7 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 pip install -e .
-python -m pytest            # 50 tests, about 20 s
+python -m pytest            # 50 tests, under a minute
 ```
 
 `requirements.txt` pins the versions used for the results below (stim 1.16.0,
@@ -105,7 +130,7 @@ python fig4_compare_d5.py --plot
 python summarize_results.py          # prints every headline number from the CSVs
 ```
 
-To regenerate everything from scratch (about 2 hours on a 4-core CPU), run `./run_all.sh`,
+To regenerate everything from scratch (about 2.5 hours on a 4-core CPU), run `./run_all.sh`,
 or the steps in it one at a time. Each experiment script's docstring says what it does
 and what it writes.
 
@@ -131,9 +156,10 @@ experiments/
   fig3_compare_d3.py           Figure 3   (uses compare_common.py)
   fig4_compare_d5.py           Figure 4   (uses compare_common.py)
   fig5_decode_time.py          Figure 5
+  paired_vs_correlated.py      re-decode the fig3/fig4 shots with correlated MWPM as the reference
   summarize_results.py         headline numbers from the CSVs
   demo_error_chains.py         learning demo: inject errors, watch detectors fire
-results/      CSV + PNG for every figure, training logs
+results/      CSV + PNG for every figure, training logs (cnn_d5_20k_steps/: the archived shorter CNN run)
 checkpoints/  trained models
 tests/        pytest suite for simulation, matching, statistics, evaluation, models
 ```

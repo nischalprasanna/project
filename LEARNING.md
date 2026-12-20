@@ -339,7 +339,8 @@ graph, so a network can in principle learn
   high throughput but poor single-shot latency (Figure 5).
 - **Architecture matters.** An **MLP** sees a flat vector and must learn every pattern at every
   position separately. A **CNN** reuses the same small filter everywhere, which builds in the fact that
-  physics is (nearly) the same at every location, and generally scales better. State-of-the-art
+  physics is (nearly) the same at every location, and generally scales better. Here, at d = 5, the
+  CNN needed about 3x fewer training shots than the MLP (Figure 2). State-of-the-art
   decoders use recurrent or transformer models that process one round at a time.
 
 **How we train** (`src/neural_qec/train.py`, module docstring):
@@ -417,15 +418,18 @@ How to read it:
 - x axis: how many simulated shots the network has trained on (log scale). y axis:
   validation LER at p = 0.5% with Wilson bars. Dashed lines with shaded bands: MWPM and correlated
   MWPM on the *same* validation shots.
-- **d = 3 (left):** both networks cross below MWPM after about 4M shots and level off at about
+- **d = 3 (left):** the networks cross below MWPM after about 4M (MLP) and 5M (CNN) shots and level off at about
   1.47% (MLP) and 1.50% (CNN), against 1.70% for MWPM. The flattening means more data alone
   will not help much. We are probably near the best a decoder can do at d = 3 for this noise.
   CHECK: comparing with an exact maximum-likelihood decoder would confirm that.
-- **d = 5 (right):** the CNN improves much faster per shot than the MLP. In the first
-  (20k-step) CNN run it needed 2.3x to 3.4x fewer training shots to reach the same validation
-  LER (for example 14M vs 49M shots to reach 1.5%). That is the payoff of building translation
-  invariance into the architecture. Neither curve has flattened, which says that **training budget,
-  not model capacity, is the limit at d = 5**. TBD_D5_FIG2
+- **d = 5 (right):** the CNN improves much faster per shot than the MLP. It needs 2.4x to 3.3x
+  fewer training shots to reach the same validation LER (for example 15M vs 49M shots to reach
+  1.5%). That is the payoff of building translation invariance into the architecture. The MLP
+  flattens near 1.33%, barely below MWPM's 1.37%. The CNN, trained for 60k steps (61M shots), is
+  still edging down at the end and finishes at 1.07%, level with correlated MWPM (1.10%) on the
+  same validation shots. A first CNN run of 20k steps stopped at 1.41% and lost to MWPM at high p
+  (archived in `results/cnn_d5_20k_steps/`, see NOTES.md). Same network, 3x the steps, 24% lower
+  validation LER: at d = 5, **training budget mattered as much as the architecture**.
 
 Code: `experiments/fig2_training_curves.py`, `experiments/train_decoder.py`.
 Data: `results/training_*.csv`, `results/fig2_matching_on_validation.csv`.
@@ -445,11 +449,24 @@ How to read them:
 What they show:
 - **d = 3:** both networks beat MWPM at every p, by 11% to 21% (MLP) and 8% to 19% (CNN). Every
   point has McNemar p < 1e-10, and the networks also have a lower LER than correlated MWPM at
-  every p (that last comparison is not paired-tested, but the gaps are far outside the error bars). They win
+  every p, on the same shots (ratios 0.53 to 0.94, all McNemar p < 1e-15, in
+  `results/paired_vs_correlated.csv`). They win
   even at p = 0.1% and 0.15%, which were *not* in the training mix, so they generalized
   downward. The MLP is a little better than the CNN at d = 3. With only 24 inputs, the MLP's
   extra flexibility costs nothing.
-- **d = 5:** TBD_D5_FIG4
+- **d = 5:** the picture splits. The CNN beats MWPM at every p (ratio 0.62 at p = 0.1% up to 0.90
+  at 1%, all McNemar p < 1e-11). But correlated MWPM, the stronger baseline, is also 13% to 27%
+  better than MWPM here, and the CNN's curve lies almost on top of it.
+  `experiments/paired_vs_correlated.py` re-decodes exactly the same shots with correlated MWPM as
+  the reference (`results/paired_vs_correlated.csv`). Against it, the CNN is clearly better only
+  at p = 0.1% (ratio 0.72, p = 3e-11), clearly worse at p = 1% (1.04, p = 2e-8), and tied in between.
+  The MLP beats MWPM below 0.5%, ties it at 0.5% to 0.7% and loses at 1% (ratio 1.06). Against
+  correlated MWPM it is 22% to 26% worse from p = 0.3% up. Two lessons: a fully connected network
+  that is enough for 24 inputs does not scale well to 120, and beating plain MWPM is not the same
+  as beating the best matching decoder. Always ask which baseline a "beats matching" claim used.
+- **A note on multiple tests.** The paired-vs-correlated table has 16 tests at d = 5. Two of them
+  (CNN at 0.2%, better, and at 0.7%, worse) have p of about 0.03 to 0.04, which a Bonferroni
+  correction (multiply by 16) would not call significant. Read those two points as ties.
 
 Code: `experiments/fig3_compare_d3.py`, `experiments/fig4_compare_d5.py`, `experiments/compare_common.py`.
 Data: `results/fig3_compare_d3.csv`, `results/fig4_compare_d5.csv`. For a readable table, run
@@ -473,6 +490,8 @@ What it shows (this machine, see NOTES.md):
   every microsecond, so a real-time neural decoder needs dedicated hardware (FPGA/ASIC) or a
   much smaller model. That is an active research area.
 - Correlated matching costs about 2.5x to 3x plain matching in throughput.
+- The d = 5 CNN bars were timed with the first (20k-step) checkpoint. The 60k-step model has the
+  same architecture and the same number of operations per shot, so its timing is the same.
 
 Code: `experiments/fig5_decode_time.py`. Data: `results/fig5_decode_time.csv`.
 
@@ -517,19 +536,24 @@ Code: `experiments/fig5_decode_time.py`. Data: `results/fig5_decode_time.csv`.
    training shots are enough. Ours reached 15.1% (MLP) and 12.6% (CNN) lower LER than MWPM at p = 0.5%
    on held-out shots (`results/fig3_compare_d3.csv`). At d = 5 there are 120 detectors and
    2^120 possible syndromes, logical errors are rarer, and the network has to learn longer-range
-   structure. TBD_D5_Q6
+   structure. Our d = 5 MLP, given even more training shots (82M), only matches MWPM at p = 0.5%
+   (2.4% lower, not significant). A CNN, which reuses the same weights at every position just as the
+   code repeats the same stabilizers, learned about 3x faster per shot. After 61M training shots it
+   reached 18.6% lower LER than MWPM (`results/fig4_compare_d5.csv`), but that only *ties*
+   correlated matching (`results/paired_vs_correlated.csv`). So at d = 5 the architecture and the
+   training budget both matter, and the honest baseline is correlated matching, not plain MWPM.
 
 7. **How did you make the comparison fair?**
    Same held-out shots for every decoder, disjoint seed ranges for training, validation and test,
    paired statistics (McNemar's test and a paired ratio interval), and 95% Wilson intervals. I also added
-   correlated matching as a stronger baseline, so the network is not only compared to the weakest
-   option. Matching is given the exact noise strength, and the networks are not.
+   correlated matching as a stronger baseline and tested the networks against it on the same shots,
+   so the network is not only compared to the weakest option. Matching is given the exact noise strength, and the networks are not.
 
 8. **Why Wilson intervals, and how many shots do you need?**
    The normal-approximation interval breaks down when few errors are observed (zero width at
    zero errors). Wilson's interval stays honest. The relative precision depends mainly on the number
    of *errors*, about `1/sqrt(k)`, so I sampled until each decoder had at least 300 errors. At d = 5,
-   p = 0.1% that took 3.2M shots.
+   p = 0.1% that took 3.8M shots.
 
 9. **Could your neural decoder run in real time on a quantum computer?**
    Not as is. Superconducting devices produce a syndrome round about every microsecond. On a
@@ -539,7 +563,8 @@ Code: `experiments/fig5_decode_time.py`. Data: `results/fig5_decode_time.csv`.
    ASICs or GPUs, and smaller or streaming architectures.
 
 10. **What would you do next?**
-    Train longer (the d = 5 curves had not plateaued), try a recurrent or transformer decoder that
+    Train the d = 5 CNN longer (its curve was still edging down at 61M shots, and tripling the
+    steps already moved it from losing to MWPM at high p to tying correlated matching), try a recurrent or transformer decoder that
     processes one round at a time (as AlphaQubit does), test on X-basis memory and more rounds,
     compare against an exact maximum-likelihood decoder at d = 3, and fine-tune on noise models with
     correlated or leakage errors, where matching's assumptions break down more.

@@ -102,12 +102,13 @@ of each list. "CHECK" marks things worth verifying yourself before you rely on t
   | MLP 256x3 | 3 | 138,241 | 30k x 2048 (61M) | 3.8 min | 1.469% (27k) |
   | CNN 32ch x4 | 3 | 95,009 | 20k x 1024 (20M) | 5.3 min | 1.499% (19k) |
   | MLP 512x4 | 5 | 850,433 | 40k x 2048 (82M) | 20.3 min | 1.327% (38k) |
-  | CNN 48ch x5 | 5 | 529,089 | 20k x 1024 (20M) | CNN_D5_TIME | CNN_D5_VAL |
+  | CNN 48ch x5 | 5 | 529,089 | 60k x 1024 (61M) | 64.5 min | 1.072% (60k) |
+  | CNN 48ch x5, first run (archived) | 5 | 529,089 | 20k x 1024 (20M) | 24.5 min | 1.409% (20k) |
 
   Validation numbers pick the checkpoint and are *not* the reported results. Figures 3
   and 4 use fresh test shots.
 - **The d=5 MLP was still improving when its learning rate hit the floor** (1.40% at 30k
-  steps, 1.33% at 38k). More steps or a bigger batch would probably help. CHECK by
+  steps, 1.33% at 38k), but slowly: its last 8M shots stay between 1.33% and 1.35%. More steps or a bigger batch would probably help. CHECK by
   re-running with `--steps 80000`, which takes about 40 min.
 - **Figure 3 (d=3, test shots)**: MLP and CNN beat MWPM at all 8 values of p, with LER ratios
   0.79 to 0.89 (MLP) and 0.81 to 0.92 (CNN), McNemar p < 1e-10 everywhere. That includes p = 0.1% and
@@ -116,18 +117,42 @@ of each list. "CHECK" marks things worth verifying yourself before you rely on t
   `results/cnn_d5_20k_steps/`)**: both networks beat MWPM at p <= 0.2% (ratios 0.75 to 0.89),
   tie it at 0.3% to 0.5%, and lose at 0.7% and 1% (ratios up to 1.06 for the MLP and 1.08 for the CNN).
   Correlated MWPM beats both networks at every p >= 0.15%.
-- **Decision: re-train the d=5 CNN for 60k steps** (3x the shots, about 72 min). Reason:
+- **Decision: re-train the d=5 CNN for 60k steps** (3x the shots, 64.5 min). Reason:
   Figure 2 showed the CNN needing 2.3x to 3.4x fewer training shots than the MLP to reach
   the same validation LER (2.5%: 5.1M vs 12.3M shots, 1.5%: 14.3M vs 49.2M), and still improving
   when its budget ended, so the 20k-step result understated it. The 20k run's CSVs, log and
   checkpoint are kept in `results/cnn_d5_20k_steps/` so nothing is hidden. Figures 2 and 4
   were re-generated with the 60k-step model. The MLP was *not* re-trained, so the d=5 MLP
-  vs CNN comparison is no longer budget-matched (82M vs 61M shots, 20 vs about 72 min).
+  vs CNN comparison is no longer budget-matched (82M vs 61M shots, 20 vs 64.5 min).
+  The 60k run's best checkpoint is its last step (1.072%), so it was still edging down when
+  the cosine schedule reached its floor. Long-run sample efficiency, CNN vs MLP (shots to
+  reach the same validation LER): 2.4x at 2.5%, 3.0x at 2.0%, 3.3x at 1.6%, 3.2x at 1.5%
+  (15.4M vs 49.2M) and 3.3x at 1.33%.
+- **Final d=5 comparison (Figure 4, 60k-step CNN)**: the CNN beats MWPM at all 8 values of p
+  (ratios 0.62 to 0.90, McNemar p < 1e-11). The MLP beats MWPM below p = 0.5% (0.79 to 0.95,
+  marginal at 0.4%), ties it at 0.5% and 0.7%, and loses at 1% (1.06, p = 1e-18).
+  Note: the MWPM and correlated-MWPM numbers in fig4 moved slightly between the two runs
+  (for example 3.2M vs 3.8M shots at p = 0.1%). That is not a change in matching. Adaptive
+  stopping waits until *every* decoder has 300 errors, so a better network means more shots
+  for everyone, and the extra shots shift matching's estimate within its error bars.
+- **Paired test against correlated MWPM** (`experiments/paired_vs_correlated.py`,
+  `results/paired_vs_correlated.csv`). Fig3/fig4 only test against plain MWPM, so I re-drew the
+  exact same test shots and used correlated MWPM as the reference.
+  - d=3: both networks beat it at every p (ratios 0.53 to 0.94, all p < 1e-15).
+  - d=5 CNN: 0.72 at 0.1% (p = 3e-11), 0.97 at 0.15% (0.52), 0.91 at 0.2% (0.03),
+    1.04 / 1.02 / 1.02 at 0.3% / 0.4% / 0.5% (0.34 / 0.46 / 0.45), 1.02 at 0.7% (0.04),
+    1.04 at 1% (2e-8). With 16 tests at d=5, a Bonferroni correction leaves only 0.1% (better)
+    and 1% (worse) significant. **Honest summary: the d=5 CNN ties correlated matching.**
+  - d=5 MLP: 0.91 at 0.1% (0.06), about 1.08 to 1.10 at 0.15% to 0.2% (not significant),
+    and 1.22 to 1.26 from 0.3% up (p < 1e-7).
 - **Figure 5 timing oddity**: the d=5 MLP's single-shot latency is *higher* with 1 thread
   (176 µs) than with 4 (62 µs), although for a batch of one I expected threads not to matter.
   The d=3 MLP behaves as expected (35 µs vs 40 µs). CHECK: probably a PyTorch/BLAS kernel-choice
   effect for a 120x512 matrix at batch size 1, but I have not confirmed it. Profile with
   `torch.profiler` if it matters.
+- **Figure 5 used the 20k-step d=5 CNN checkpoint** (it was timed before the retrain). The 60k
+  model has the same architecture and operation count, so I did not re-time it. CHECK by
+  re-running `fig5_decode_time.py` on an idle machine if you want exact numbers.
 
 ## Dead ends and things that did not work
 
