@@ -41,15 +41,31 @@ class MatchingDecoder:
             decoder does not get (it is trained on a mix of noise strengths).
         correlated: Use PyMatching's correlated matching (two-pass decoding that
             reweights edges using correlations between X and Z errors).
+        name: Label used in results and plots. Defaults to "MWPM" or "Correlated MWPM".
+            The miscalibrated-noise experiment uses names such as "MWPM (nominal)" to tell
+            apart matchers built from different noise models.
     """
 
-    def __init__(self, circuit: stim.Circuit, correlated: bool = False):
+    def __init__(self, circuit: stim.Circuit, correlated: bool = False, name: str | None = None):
         self.correlated = correlated
-        self.name = "Correlated MWPM" if correlated else "MWPM"
+        self.name = name or ("Correlated MWPM" if correlated else "MWPM")
         dem = detector_error_model(circuit)
         self._matching = pymatching.Matching.from_detector_error_model(
             dem, enable_correlations=correlated
         )
+
+    @classmethod
+    def from_matching(cls, matching: pymatching.Matching, name: str) -> "MatchingDecoder":
+        """Wrap an already-built ``pymatching.Matching`` (plain, not correlated).
+
+        Used for matching graphs whose weights were not computed from a circuit, such as the
+        data-calibrated graph from ``calibration.calibrated_matching``.
+        """
+        obj = cls.__new__(cls)
+        obj.correlated = False
+        obj.name = name
+        obj._matching = matching
+        return obj
 
     def decode(self, detectors: np.ndarray) -> np.ndarray:
         """Predict observable flips for a batch of shots.

@@ -63,6 +63,41 @@ of each list. "CHECK" marks things worth verifying yourself before you rely on t
     The network is *not* told p. Matching *is* told the exact p through the DEM weights.
     That is a deliberate handicap for the network, mentioned in the README.
 
+### Miscalibrated-noise experiment (Figure 6, added after the main results)
+
+11. **Device model = one log-normal error-rate multiplier per qubit** (`noise.py`), rescaled
+    to mean 1 so the device's average error rate equals the nominal p. Two-qubit channels
+    use the mean multiplier of the pair. Same gates, same detectors, so every decoder built
+    for the uniform circuit runs unchanged on device shots. sigma = 0.5 is an assumption
+    ("90% of qubits between 0.44x and 2.3x"), not a fit to any real chip.
+12. **sigma = 0.5 and device seed 1 were fixed in `settings.py` before any result existed.**
+    The sweep (`device_noise_sweep.py`) then showed that seed 1 is the *mildest* of three
+    devices at d = 3 (miscalibration costs plain MWPM 0.7% there, vs 7% and 13% on seeds 2
+    and 3). I kept it anyway, because picking the device after seeing results is
+    cherry-picking, and report all three seeds in the sweep table instead.
+13. **Recalibrated matching uses the p_ij method** (`calibration.py`): keep the nominal
+    graph's edges and observable flags, replace every weight with a probability estimated
+    from detector correlations in CAL_SHOTS = 2M device shots at the same p. Only plain
+    MWPM is recalibrated. Correlated matching needs the probabilities of errors that flip
+    3 or 4 detectors, which pair statistics do not give directly. CHECK: fitting per-qubit
+    rates to the detector statistics and rebuilding the full DEM would give a recalibrated
+    *correlated* matcher, the strongest fair baseline. Not done.
+14. **"True noise" matching is a stand-in for the best possible recalibration, not a strict
+    upper bound.** Recalibrated plain MWPM actually beats true-noise plain MWPM by 1–5% (see
+    Findings), so "told the true noise" does not mean "best weights for matching".
+15. **Networks are fine-tuned, not retrained** (`train_device_decoder.py`): start from the
+    uniform-noise checkpoint, lr 3e-4 (vs 1e-3), 200 warm-up steps, 20M device shots. This is
+    the pretrain-then-fine-tune recipe AlphaQubit used. Training from scratch on device
+    shots was not tried. Only the better network per distance is fine-tuned (MLP at d = 3,
+    CNN at d = 5).
+16. **Reference line in Figure 6 = correlated MWPM told the true noise**, the strongest
+    matcher at d = 5. At d = 3 correlated matching is weak at low p (Figure 1), so plain
+    MWPM sits below that line there. Every pairwise comparison is in
+    `results/fig6_miscalibrated_d<d>_pairs.csv`, so any other reference can be read off.
+17. **Separate seed ranges** for calibration shots (2 000 000 + ...) and device test shots
+    (3 000 000 + ...), disjoint from training (1, 2), validation (10 000) and the uniform
+    test shots. Device fine-tuning uses training seed 2.
+
 ## Findings along the way
 
 - **Correlated matching does not correct every single fault.** Feeding each DEM error
@@ -154,6 +189,55 @@ of each list. "CHECK" marks things worth verifying yourself before you rely on t
   model has the same architecture and operation count, so I did not re-time it. CHECK by
   re-running `fig5_decode_time.py` on an idle machine if you want exact numbers.
 
+### Miscalibrated-noise experiment (Figure 6)
+
+- **Recalibrated matching beats matching told the true noise.** Even on *uniform* noise,
+  p_ij-calibrated MWPM makes 1.3% (d = 3) and 2.2% (d = 5) fewer errors than MWPM built from the exact
+  DEM (p = 0.5%, 1M shots, both McNemar p < 1e-10). On the repetition code, where every error flips at
+  most two detectors, the estimates match the true probabilities within 2.6%. On the surface code, the
+  estimated bulk-edge probabilities are up to 2x the DEM's and the boundary ones about 0.8x. My guess:
+  Y errors flip 3–4 detectors, `decompose_errors` splits them into two independent-looking edges, and
+  pair statistics put part of that correlation back into the weights. CHECK this. It is the kind of
+  claim an expert will poke at.
+- **Sweep, p = 0.5%, three devices per sigma** (`results/device_noise_sweep.csv`), ratio of each
+  matcher's errors to MWPM told the true noise, min–max over devices:
+
+  | sigma | d | MWPM (nominal) | MWPM (calibrated) | Corr. MWPM (nominal) | Corr. MWPM (true noise) |
+  |------:|--:|---------------:|------------------:|---------------------:|------------------------:|
+  | 0     | 3 | 1.000          | 0.987             | 0.963                | 0.963                   |
+  | 0.5   | 3 | 1.007–1.129    | 0.964–0.990       | 0.988–1.123          | 0.972–1.008             |
+  | 1.0   | 3 | 1.018–1.591    | 0.951–1.007       | 0.995–1.388          | 0.959–0.979             |
+  | 0     | 5 | 1.000          | 0.978             | 0.777                | 0.777                   |
+  | 0.5   | 5 | 1.041–1.089    | 0.962–0.982       | 0.814–0.820          | 0.716–0.774             |
+  | 1.0   | 5 | 1.184–1.449    | 0.967–0.981       | 0.924–1.071          | 0.682–0.773             |
+
+  The cost of a stale model depends a lot on *which* qubits are bad, not just on sigma: at d = 3,
+  sigma = 0.5, the three devices lose 0.7%, 13% and 7%. The device LER itself also moves (MWPM told the
+  true noise: 1.21% to 1.62% at the same average p), so "same average p" does not mean "same difficulty".
+- **Fine-tuning runs** (validation = 200k *device* shots at p = 0.5%, seed 10 000):
+
+  | model | d | fine-tuning | wall time | first val point | best val (step) |
+  |-------|---|-------------|----------:|----------------:|-----------------|
+  | MLP 256x3 | 3 | 10k x 2048 (20M), lr 3e-4 | 1.1 min | 1.359% (after 1M shots) | 1.334% (8k) |
+  | CNN 48ch x5 | 5 | 20k x 1024 (20M), lr 3e-4 | 29.8 min | 1.114% (after 0.5M shots) | 1.056% (19k) |
+
+  The d = 5 fine-tune ran at 89 s per 1000 steps, against 65 s for the uniform training. The device
+  circuit is flattened (no REPEAT block, every noise channel written per qubit), and Stim samples it
+  more slowly. The per-qubit noise is the same in every round, so the REPEAT block could be kept.
+  CHECK: rewrite `device_circuit` to edit the loop body instead of flattening.
+- **Figure 6, d = 3** (device seed 1, the mild one): a stale model costs plain MWPM at most 1.3%,
+  correlated matching up to 17% (at p = 0.1%). Recalibrated MWPM beats true-noise MWPM by 3–7%. The
+  uniform-trained MLP is within 2% of the fine-tuned one (significant only at p = 1%). The fine-tuned MLP
+  beats recalibrated MWPM by 7–20% and correlated MWPM told the true noise by 8–45% (all p < 1e-9).
+- **Figure 6, d = 5**: a stale model costs plain MWPM 4–10% and correlated matching 5–15%. Recalibrated
+  MWPM is 0–3% better than true-noise MWPM. The uniform-trained CNN is 4–14% worse than the fine-tuned
+  one (all p < 0.04). The fine-tuned CNN beats recalibrated MWPM by 6–37% (p < 1e-16) and nominal
+  correlated matching at p <= 0.15% (0.80, 0.87), ties it above. Against correlated MWPM told the true
+  noise: 0.92 / 0.92 / 0.98 / 1.00 / 1.04 for p = 0.1% to 0.4% (all p >= 0.09), then 1.05 at 0.5%, 0.7%,
+  1% (p = 0.015, 1e-4, 8e-12). Under uniform noise the CNN was 0.72 at 0.1% and 1.04 at 1% against
+  correlated matching, so the device made its relative position slightly worse, not better. One
+  possible reason: the fine-tune saw 20M shots, against 61M for the original training. CHECK.
+
 ## Dead ends and things that did not work
 
 - Installing the CPU-only torch wheel from download.pytorch.org: blocked by the network
@@ -171,3 +255,16 @@ of each list. "CHECK" marks things worth verifying yourself before you rely on t
       informative training examples (Figure 3/4 low-p end, wide error bars).
 - [ ] CHECK decode-time numbers on your own machine. Absolute times depend heavily on
       hardware, and only the ratios are meaningful.
+- [ ] CHECK the most promising next experiment: noise that matching *cannot* model even after
+      recalibration. Example: two-level-system defects that make one random qubit about 10x worse
+      in some shots and not others. Matching only has fixed, independent edge probabilities, so it
+      can only use the average. A network can see from the syndrome which qubit is misbehaving in
+      this shot. Stim cannot switch noise per shot inside one circuit, so sample a mixture of
+      circuits (one per defective qubit).
+- [ ] CHECK a recalibrated *correlated* matcher: fit per-qubit multipliers to the measured
+      detector statistics, rebuild the full DEM, enable correlations. Figure 6 uses correlated
+      matching told the true noise as a stand-in for it.
+- [ ] CHECK fine-tuning the d = 5 CNN longer (20M shots so far), and training from scratch on
+      device shots, to see whether the 5% gap to true-noise correlated matching at p >= 0.5% closes.
+- [ ] CHECK the networks on device seeds 2 and 3 (only matching was run on them).
+

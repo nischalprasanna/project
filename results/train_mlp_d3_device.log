@@ -1,0 +1,22 @@
+fine-tuning mlp d=3 (138,241 parameters) on device sigma=0.5 seed=1: 10000 steps x 2048 shots
+step    500  loss 0.0595  val LER 0.01358 [0.01309, 0.01410]  lr 2.99e-04  4s
+step   1000  loss 0.0577  val LER 0.01349 [0.01299, 0.01401]  lr 2.95e-04  7s
+step   1500  loss 0.0576  val LER 0.01363 [0.01314, 0.01415]  lr 2.88e-04  10s
+step   2000  loss 0.0575  val LER 0.01352 [0.01302, 0.01404]  lr 2.77e-04  14s
+step   2500  loss 0.0539  val LER 0.01364 [0.01314, 0.01416]  lr 2.63e-04  18s
+step   3000  loss 0.0621  val LER 0.01362 [0.01312, 0.01413]  lr 2.46e-04  21s
+step   3500  loss 0.0536  val LER 0.01364 [0.01314, 0.01416]  lr 2.27e-04  24s
+step   4000  loss 0.0540  val LER 0.01355 [0.01305, 0.01407]  lr 2.07e-04  27s
+step   4500  loss 0.0553  val LER 0.01341 [0.01291, 0.01392]  lr 1.85e-04  30s
+step   5000  loss 0.0576  val LER 0.01358 [0.01308, 0.01409]  lr 1.62e-04  33s
+step   5500  loss 0.0605  val LER 0.01343 [0.01293, 0.01394]  lr 1.39e-04  37s
+step   6000  loss 0.0567  val LER 0.01348 [0.01298, 0.01399]  lr 1.17e-04  40s
+step   6500  loss 0.0575  val LER 0.01348 [0.01298, 0.01399]  lr 9.57e-05  43s
+step   7000  loss 0.0592  val LER 0.01341 [0.01292, 0.01393]  lr 7.60e-05  46s
+step   7500  loss 0.0527  val LER 0.01341 [0.01292, 0.01392]  lr 5.84e-05  49s
+step   8000  loss 0.0591  val LER 0.01334 [0.01285, 0.01385]  lr 4.33e-05  52s
+step   8500  loss 0.0594  val LER 0.01335 [0.01286, 0.01386]  lr 3.12e-05  56s
+step   9000  loss 0.0588  val LER 0.01336 [0.01286, 0.01387]  lr 2.23e-05  59s
+step   9500  loss 0.0578  val LER 0.01336 [0.01286, 0.01387]  lr 1.68e-05  62s
+step  10000  loss 0.0546  val LER 0.01336 [0.01287, 0.01387]  lr 1.50e-05  65s
+done in 1.1 min; best val LER 0.01334 at step 8000

@@ -59,26 +59,34 @@ def plot_comparison(distance: int, csv_path, png_path) -> None:
     ax1.legend()
 
     # Right: ratio to MWPM on the same shots, with paired intervals.
+    ratio_panel(ax2, rows, names, reference="MWPM")
+    ax2.set_title(f"d = {distance}: relative to MWPM on the same shots (paired 95% CI)")
+    save(fig, png_path)
+
+
+def ratio_panel(ax, rows: list[dict], names: list[str], reference: str) -> None:
+    """Plot each decoder's LER divided by ``reference``'s, on the same shots, with paired 95% intervals.
+
+    ``rows`` must come from a CSV whose ``vs_ref_*`` columns were computed against ``reference``.
+    """
     for name in names:
-        if name == "MWPM":
+        if name == reference:
             continue
         sel = sorted((r for r in rows if r["decoder"] == name), key=lambda r: r["p"])
         ps, ratios, lows, highs = [], [], [], []
         for r in sel:
-            ref = next(x for x in rows if x["decoder"] == "MWPM" and x["p"] == r["p"])
+            ref = next(x for x in rows if x["decoder"] == reference and x["p"] == r["p"])
             both = r["errors"] - r["vs_ref_only_this"]
             ratio, lo, hi = paired_ratio_interval(r["vs_ref_only_this"], r["vs_ref_only_ref"], both)
             assert both + r["vs_ref_only_ref"] == ref["errors"]  # bookkeeping check
             ps.append(r["p"]); ratios.append(ratio); lows.append(ratio - lo); highs.append(hi - ratio)
-        ax2.errorbar(ps, ratios, yerr=[lows, highs], label=name, capsize=3, markersize=5, **style_for(name))
-    ax2.axhline(1.0, color="black", linewidth=1)
-    ax2.set_xscale("log")
-    ax2.set_xlabel("Physical error rate p")
-    ax2.set_ylabel("LER / LER(MWPM)   (below 1 = better than MWPM)")
-    ax2.set_title(f"d = {distance}: relative to MWPM on the same shots (paired 95% CI)")
-    ax2.grid(True, which="both", alpha=0.3)
-    ax2.legend()
-    save(fig, png_path)
+        ax.errorbar(ps, ratios, yerr=[lows, highs], label=name, capsize=3, markersize=5, **style_for(name))
+    ax.axhline(1.0, color="black", linewidth=1)
+    ax.set_xscale("log")
+    ax.set_xlabel("Physical error rate p")
+    ax.set_ylabel(f"LER / LER({reference})   (below 1 = better)")
+    ax.grid(True, which="both", alpha=0.3)
+    ax.legend()
 
 
 def results_paths(name: str):

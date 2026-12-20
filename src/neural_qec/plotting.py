@@ -15,6 +15,18 @@ STYLES = {
     "Correlated MWPM": dict(color="#17becf", marker="s"),
     "MLP": dict(color="#d62728", marker="^"),
     "CNN": dict(color="#ff7f0e", marker="D"),
+    # Miscalibrated-noise experiment (fig6). Gray = matching that assumes uniform noise,
+    # green = matching recalibrated from data, blue/cyan = matching told the true noise,
+    # hollow dashed = network trained on uniform noise, solid = fine-tuned on the device.
+    "MWPM (nominal)": dict(color="#7f7f7f", marker="o", linestyle="--"),
+    "Corr. MWPM (nominal)": dict(color="#7f7f7f", marker="s", linestyle=":"),
+    "MWPM (calibrated)": dict(color="#2ca02c", marker="P"),
+    "MWPM (true noise)": dict(color="#1f77b4", marker="o"),
+    "Corr. MWPM (true noise)": dict(color="#17becf", marker="s"),
+    "MLP (uniform-trained)": dict(color="#d62728", marker="^", linestyle="--", markerfacecolor="none"),
+    "MLP (device-trained)": dict(color="#d62728", marker="^"),
+    "CNN (uniform-trained)": dict(color="#ff7f0e", marker="D", linestyle="--", markerfacecolor="none"),
+    "CNN (device-trained)": dict(color="#ff7f0e", marker="D"),
 }
 
 #: Colors for distances in the threshold plot.

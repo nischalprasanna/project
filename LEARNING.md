@@ -324,7 +324,7 @@ graph, so a network can in principle learn
 - degeneracy (it learns the probability of the *logical outcome*, not of one error),
 - noise that has no clean model at all, such as leakage, crosstalk and drift on real hardware. That
   is the motivation behind Google DeepMind's AlphaQubit, which was trained on simulator data and
-  then fine-tuned on real Sycamore data.
+  then fine-tuned on real Sycamore data. Section 8.6 tests a simple version of this idea here.
 
 **What it costs** (and what our results show at small scale):
 
@@ -495,6 +495,66 @@ What it shows (this machine, see NOTES.md):
 
 Code: `experiments/fig5_decode_time.py`. Data: `results/fig5_decode_time.csv`.
 
+### 8.6 Figure 6: a miscalibrated device (`results/fig6_miscalibrated.png`)
+
+![Figure 6](results/fig6_miscalibrated.png)
+
+**The idea.** Matching is only as good as its noise model: the edge weights `log((1-q)/q)`
+come from the error probabilities `q` you give it (section 6). On a real chip every qubit has
+its own error rates, and they drift. If you keep decoding with an old model, the decoder is
+*miscalibrated*. A neural decoder has the same problem in a different form: it learned the
+noise it was trained on.
+
+**The simulated device** (`src/neural_qec/noise.py`). `sample_device` gives every qubit an
+error-rate multiplier drawn from a log-normal distribution (sigma = 0.5), rescaled to mean 1, so
+the average error rate is still p. `device_circuit` rewrites the uniform Stim circuit so every
+noise channel on qubit `q` has probability `p * m[q]`. Look at the left panels of Figure 6: blue
+qubits are better than average, red ones worse.
+
+**Fixing matching from data** (`src/neural_qec/calibration.py`). On hardware you only see
+detection events, never the errors. But if two detectors share an error mechanism, they fire
+*together* more often than chance, and the excess tells you that mechanism's probability (the
+"p_ij" formula in the module docstring). `calibrated_matching` keeps the uniform model's graph
+(which detectors are connected, which edges flip the logical) and replaces every weight with
+one estimated from 2M device shots. `tests/test_noise_and_calibration.py` checks it recovers
+the exact probabilities on a repetition code, where the formula is exact.
+
+**Fixing the network from data** (`experiments/train_device_decoder.py`). Start from the
+uniform-trained network and keep training on device shots at a lower learning rate. This
+"pretrain on simulation, fine-tune on the device" recipe is the one AlphaQubit used.
+
+How to read it:
+- One row per distance. Left: the chip. Middle: LER vs p on device shots, as in Figures 3/4.
+- Right: every decoder's LER divided by that of *correlated matching told the true device
+  noise*, on the same shots. That is the strongest matcher at d = 5, and a stand-in for the best
+  recalibration anyone could do. Below 1 = better than it.
+- Colors: gray = matching that assumes uniform noise ("nominal"), green = recalibrated from data,
+  blue/cyan = told the true noise, dashed hollow = network trained only on uniform noise,
+  solid = the same network fine-tuned on the device.
+
+What it shows:
+- **Miscalibration hurts everyone, by similar amounts.** At d = 5 the nominal matchers are 4–10%
+  (plain) and 5–15% (correlated) worse than when told the true noise, and the uniform-trained CNN
+  is 4–14% worse than after fine-tuning. At d = 3 this device happens to be mild for plain matching
+  and the MLP (under 2%), but correlated matching still loses up to 17% at p = 0.1%: it leans on the
+  error probabilities harder than plain matching does. `results/device_noise_sweep.csv` shows other devices and bigger spreads: up to 45%
+  (d = 5) or 59% (d = 3) for nominal matching at sigma = 1.
+- **Recalibration fully rescues plain matching.** Green sits on or below blue everywhere. The
+  data-estimated weights are even up to 7% *better* than the "true" ones. My guess (not verified,
+  see NOTES.md) is that pair statistics also absorb part of the X/Z correlation that the standard
+  model splits apart.
+- **After updating both, nothing changes in the ranking.** d = 3: the MLP beats every matcher at
+  every p. d = 5: the CNN beats recalibrated plain matching by 6–37%, but correlated matching told the
+  true noise ties it at low p and is 5% better for p >= 0.5%.
+- **Lesson.** Uneven but *static* per-qubit noise still fits matching's model (independent
+  errors on a graph), so matching can be fixed cheaply from data. Neural decoders should only gain an
+  edge on noise that does not fit that model at all. This experiment does not test such noise.
+
+Code: `src/neural_qec/noise.py`, `src/neural_qec/calibration.py`, `experiments/train_device_decoder.py`,
+`experiments/fig6_miscalibrated.py`, `experiments/device_noise_sweep.py`.
+Data: `results/fig6_miscalibrated_d3.csv`, `results/fig6_miscalibrated_d5.csv` (and `_pairs.csv`
+files for every decoder-vs-decoder comparison), `results/device_noise_sweep.csv`.
+
 ---
 
 ## 9. Ten interview questions, with answers
@@ -563,11 +623,22 @@ Code: `experiments/fig5_decode_time.py`. Data: `results/fig5_decode_time.csv`.
    ASICs or GPUs, and smaller or streaming architectures.
 
 10. **What would you do next?**
-    Train the d = 5 CNN longer (its curve was still edging down at 61M shots, and tripling the
+    Test noise that matching *cannot* model, such as defects that make one qubit much worse in
+    some shots and not others: Figure 6 shows that static per-qubit noise is fixed cheaply by
+    recalibrating matching, so that is not where a network wins. Also: train the d = 5 CNN longer (its curve was still edging down at 61M shots, and tripling the
     steps already moved it from losing to MWPM at high p to tying correlated matching), try a recurrent or transformer decoder that
     processes one round at a time (as AlphaQubit does), test on X-basis memory and more rounds,
     compare against an exact maximum-likelihood decoder at d = 3, and fine-tune on noise models with
     correlated or leakage errors, where matching's assumptions break down more.
+
+**Bonus. Your decoder's noise model is out of date. Is a neural decoder the answer?**
+   Not for the kind I tested. On a simulated chip with uneven per-qubit error rates
+   (Figure 6), a stale model cost matching 4–10% at d = 5 and cost a uniform-trained network a
+   similar 4–14%. Matching was fully fixed by re-estimating its edge weights from detector
+   correlations in 2M shots (seconds of compute). The network needed 20M shots and 30 minutes of
+   fine-tuning. Afterwards the ranking was the same as with uniform noise. Networks should help most
+   when the noise breaks matching's assumptions (correlated or fluctuating errors), not when it
+   only changes the weights.
 
 ---
 

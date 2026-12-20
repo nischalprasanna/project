@@ -35,3 +35,30 @@ def test_seed(distance: int, p: float) -> int:
 
 def checkpoint_path(kind: str, distance: int) -> Path:
     return CHECKPOINTS / f"{kind}_d{distance}.pt"
+
+
+# ---------------------------------------------------------------------------
+# Miscalibrated-noise experiment (fig6_miscalibrated.py, device_noise_sweep.py,
+# train_device_decoder.py). See src/neural_qec/noise.py and LEARNING.md section 8.6.
+# ---------------------------------------------------------------------------
+
+#: Spread of per-qubit error rates on the simulated device (log-normal sigma).
+DEVICE_SIGMA = 0.5
+#: Seed that fixes which qubits are good and bad. Chosen before any result was seen.
+DEVICE_SEED = 1
+#: Device shots per p used to recalibrate matching's edge weights (p_ij method).
+CAL_SHOTS = 2_000_000
+
+
+def calibration_seed(distance: int, p: float) -> int:
+    """Seeds for the shots matching is recalibrated on (disjoint from training and test)."""
+    return 2_000_000 + 1000 * distance + round(p * 1e5)
+
+
+def device_test_seed(distance: int, p: float) -> int:
+    """Seeds for held-out device test shots (disjoint from training, calibration and the uniform tests)."""
+    return 3_000_000 + 1000 * distance + round(p * 1e5)
+
+
+def device_checkpoint_path(kind: str, distance: int) -> Path:
+    return CHECKPOINTS / f"{kind}_d{distance}_device.pt"

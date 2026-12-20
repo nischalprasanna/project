@@ -73,6 +73,7 @@ def evaluate_decoders(
     batch_size: int = 100_000,
     seed: int = 0,
     reference: str | None = None,
+    pairs: dict | None = None,
 ) -> list[DecoderResult]:
     """Evaluate ``decoders`` on shared shots drawn from ``circuit``.
 
@@ -87,6 +88,10 @@ def evaluate_decoders(
             test shots are held out.
         reference: Name of the decoder to compare the others against (paired test).
             Defaults to the first decoder.
+        pairs: Optional empty dict. If given, it is filled with
+            ``{(name_a, name_b): (only_a, only_b)}`` for every ordered pair of decoders:
+            the number of shots where only ``a`` failed and where only ``b`` failed. Use it
+            when one reference is not enough (``experiments/fig6_miscalibrated.py``).
 
     Returns:
         One :class:`DecoderResult` per decoder, in input order.
@@ -106,6 +111,7 @@ def evaluate_decoders(
     seconds = {n: 0.0 for n in names}
     only_this = {n: 0 for n in names}
     only_ref = {n: 0 for n in names}
+    only_a = {(a, b): 0 for a in names for b in names if a != b}
 
     while shots < max_shots and min(errors.values()) < max_errors:
         n = min(batch_size, max_shots - shots)
@@ -121,7 +127,14 @@ def evaluate_decoders(
         for name in names:
             only_this[name] += int(np.sum(failed[name] & ~failed[reference]))
             only_ref[name] += int(np.sum(~failed[name] & failed[reference]))
+        if pairs is not None:
+            for a, b in only_a:
+                only_a[(a, b)] += int(np.sum(failed[a] & ~failed[b]))
         shots += n
+
+    if pairs is not None:
+        pairs.clear()
+        pairs.update({(a, b): (only_a[(a, b)], only_a[(b, a)]) for a, b in only_a})
 
     results = []
     for name in names:

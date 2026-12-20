@@ -28,7 +28,10 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from typing import Callable
+
 import numpy as np
+import stim
 import torch
 from torch import nn
 
@@ -76,17 +79,29 @@ def logical_error_rate(model: nn.Module, detectors: np.ndarray, observables: np.
     return wrong
 
 
-def train_decoder(model: nn.Module, cfg: TrainConfig, verbose: bool = True) -> tuple[nn.Module, list[dict]]:
+def train_decoder(
+    model: nn.Module,
+    cfg: TrainConfig,
+    verbose: bool = True,
+    make_circuit: Callable[[float], stim.Circuit] | None = None,
+) -> tuple[nn.Module, list[dict]]:
     """Train ``model`` in place and return ``(best_model, history)``.
+
+    ``make_circuit(p)`` builds the circuit that training and validation shots come from.
+    The default is the uniform-noise circuit ``make_memory_circuit(cfg.distance, p)``. The
+    miscalibrated-noise experiment passes a device circuit instead (``noise.device_circuit``).
 
     ``history`` holds one dict per validation point: step, samples seen, mean training
     loss since the last validation, validation LER with a Wilson interval, learning rate,
     and wall time. If ``cfg.log_path`` is set it is also written as CSV.
     """
     torch.manual_seed(cfg.seed)
-    circuits = {p: make_memory_circuit(cfg.distance, p) for p in cfg.train_ps}
+    if make_circuit is None:
+        def make_circuit(p: float) -> stim.Circuit:
+            return make_memory_circuit(cfg.distance, p)
+    circuits = {p: make_circuit(p) for p in cfg.train_ps}
     stream = ShotStream(circuits, seed=cfg.seed)
-    val_det, val_obs = sample_shots(make_memory_circuit(cfg.distance, cfg.val_p), cfg.val_shots, seed=cfg.val_seed)
+    val_det, val_obs = sample_shots(make_circuit(cfg.val_p), cfg.val_shots, seed=cfg.val_seed)
 
     opt = torch.optim.AdamW(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
     loss_fn = nn.BCEWithLogitsLoss()

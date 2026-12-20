@@ -1,0 +1,58 @@
+d=3 p=0.001   MWPM (nominal)             shots=   800000 errors=   519 LER=6.488e-04 [5.95e-04, 7.07e-04]  vs ref p=5.1e-19
+d=3 p=0.001   Corr. MWPM (nominal)       shots=   800000 errors=   838 LER=1.048e-03 [9.79e-04, 1.12e-03]  vs ref p=3.1e-24
+d=3 p=0.001   MWPM (calibrated)          shots=   800000 errors=   499 LER=6.237e-04 [5.71e-04, 6.81e-04]  vs ref p=2.9e-21
+d=3 p=0.001   MWPM (true noise)          shots=   800000 errors=   515 LER=6.438e-04 [5.91e-04, 7.02e-04]  vs ref p=8e-20
+d=3 p=0.001   Corr. MWPM (true noise)    shots=   800000 errors=   719 LER=8.988e-04 [8.35e-04, 9.67e-04]  vs ref p=1
+d=3 p=0.001   MLP (uniform-trained)      shots=   800000 errors=   390 LER=4.875e-04 [4.41e-04, 5.38e-04]  vs ref p=1.1e-56
+d=3 p=0.001   MLP (device-trained)       shots=   800000 errors=   398 LER=4.975e-04 [4.51e-04, 5.49e-04]  vs ref p=1.4e-54
+d=3 p=0.0015  MWPM (nominal)             shots=   400000 errors=   626 LER=1.565e-03 [1.45e-03, 1.69e-03]  vs ref p=4.4e-13
+d=3 p=0.0015  Corr. MWPM (nominal)       shots=   400000 errors=   831 LER=2.077e-03 [1.94e-03, 2.22e-03]  vs ref p=0.00049
+d=3 p=0.0015  MWPM (calibrated)          shots=   400000 errors=   581 LER=1.453e-03 [1.34e-03, 1.58e-03]  vs ref p=8.2e-20
+d=3 p=0.0015  MWPM (true noise)          shots=   400000 errors=   618 LER=1.545e-03 [1.43e-03, 1.67e-03]  vs ref p=1.5e-14
+d=3 p=0.0015  Corr. MWPM (true noise)    shots=   400000 errors=   789 LER=1.972e-03 [1.84e-03, 2.11e-03]  vs ref p=1
+d=3 p=0.0015  MLP (uniform-trained)      shots=   400000 errors=   491 LER=1.228e-03 [1.12e-03, 1.34e-03]  vs ref p=1.4e-48
+d=3 p=0.0015  MLP (device-trained)       shots=   400000 errors=   490 LER=1.225e-03 [1.12e-03, 1.34e-03]  vs ref p=2.2e-50
+d=3 p=0.002   MWPM (nominal)             shots=   200000 errors=   558 LER=2.790e-03 [2.57e-03, 3.03e-03]  vs ref p=0.0034
+d=3 p=0.002   Corr. MWPM (nominal)       shots=   200000 errors=   643 LER=3.215e-03 [2.98e-03, 3.47e-03]  vs ref p=0.0026
+d=3 p=0.002   MWPM (calibrated)          shots=   200000 errors=   515 LER=2.575e-03 [2.36e-03, 2.81e-03]  vs ref p=2.9e-07
+d=3 p=0.002   MWPM (true noise)          shots=   200000 errors=   555 LER=2.775e-03 [2.55e-03, 3.02e-03]  vs ref p=0.0019
+d=3 p=0.002   Corr. MWPM (true noise)    shots=   200000 errors=   613 LER=3.065e-03 [2.83e-03, 3.32e-03]  vs ref p=1
+d=3 p=0.002   MLP (uniform-trained)      shots=   200000 errors=   439 LER=2.195e-03 [2.00e-03, 2.41e-03]  vs ref p=5.9e-23
+d=3 p=0.002   MLP (device-trained)       shots=   200000 errors=   432 LER=2.160e-03 [1.97e-03, 2.37e-03]  vs ref p=2.7e-26
+d=3 p=0.003   MWPM (nominal)             shots=   200000 errors=  1198 LER=5.990e-03 [5.66e-03, 6.34e-03]  vs ref p=0.027
+d=3 p=0.003   Corr. MWPM (nominal)       shots=   200000 errors=  1327 LER=6.635e-03 [6.29e-03, 7.00e-03]  vs ref p=1.6e-07
+d=3 p=0.003   MWPM (calibrated)          shots=   200000 errors=  1152 LER=5.760e-03 [5.44e-03, 6.10e-03]  vs ref p=0.00011
+d=3 p=0.003   MWPM (true noise)          shots=   200000 errors=  1187 LER=5.935e-03 [5.61e-03, 6.28e-03]  vs ref p=0.0075
+d=3 p=0.003   Corr. MWPM (true noise)    shots=   200000 errors=  1255 LER=6.275e-03 [5.94e-03, 6.63e-03]  vs ref p=1
+d=3 p=0.003   MLP (uniform-trained)      shots=   200000 errors=  1018 LER=5.090e-03 [4.79e-03, 5.41e-03]  vs ref p=2.9e-22
+d=3 p=0.003   MLP (device-trained)       shots=   200000 errors=  1006 LER=5.030e-03 [4.73e-03, 5.35e-03]  vs ref p=4.4e-27
+d=3 p=0.004   MWPM (nominal)             shots=   200000 errors=  2159 LER=1.080e-02 [1.04e-02, 1.13e-02]  vs ref p=0.0051
+d=3 p=0.004   Corr. MWPM (nominal)       shots=   200000 errors=  2139 LER=1.069e-02 [1.03e-02, 1.12e-02]  vs ref p=9.4e-06
+d=3 p=0.004   MWPM (calibrated)          shots=   200000 errors=  2043 LER=1.022e-02 [9.78e-03, 1.07e-02]  vs ref p=0.31
+d=3 p=0.004   MWPM (true noise)          shots=   200000 errors=  2135 LER=1.068e-02 [1.02e-02, 1.11e-02]  vs ref p=0.046
+d=3 p=0.004   Corr. MWPM (true noise)    shots=   200000 errors=  2076 LER=1.038e-02 [9.95e-03, 1.08e-02]  vs ref p=1
+d=3 p=0.004   MLP (uniform-trained)      shots=   200000 errors=  1824 LER=9.120e-03 [8.71e-03, 9.55e-03]  vs ref p=5.1e-18
+d=3 p=0.004   MLP (device-trained)       shots=   200000 errors=  1812 LER=9.060e-03 [8.65e-03, 9.48e-03]  vs ref p=2.2e-21
+d=3 p=0.005   MWPM (nominal)             shots=   200000 errors=  3191 LER=1.596e-02 [1.54e-02, 1.65e-02]  vs ref p=0.015
+d=3 p=0.005   Corr. MWPM (nominal)       shots=   200000 errors=  3104 LER=1.552e-02 [1.50e-02, 1.61e-02]  vs ref p=1
+d=3 p=0.005   MWPM (calibrated)          shots=   200000 errors=  3067 LER=1.533e-02 [1.48e-02, 1.59e-02]  vs ref p=0.35
+d=3 p=0.005   MWPM (true noise)          shots=   200000 errors=  3181 LER=1.590e-02 [1.54e-02, 1.65e-02]  vs ref p=0.031
+d=3 p=0.005   Corr. MWPM (true noise)    shots=   200000 errors=  3104 LER=1.552e-02 [1.50e-02, 1.61e-02]  vs ref p=1
+d=3 p=0.005   MLP (uniform-trained)      shots=   200000 errors=  2768 LER=1.384e-02 [1.33e-02, 1.44e-02]  vs ref p=7.1e-21
+d=3 p=0.005   MLP (device-trained)       shots=   200000 errors=  2748 LER=1.374e-02 [1.32e-02, 1.43e-02]  vs ref p=2.1e-24
+d=3 p=0.007   MWPM (nominal)             shots=   200000 errors=  6110 LER=3.055e-02 [2.98e-02, 3.13e-02]  vs ref p=0.0077
+d=3 p=0.007   Corr. MWPM (nominal)       shots=   200000 errors=  6047 LER=3.024e-02 [2.95e-02, 3.10e-02]  vs ref p=0.0074
+d=3 p=0.007   MWPM (calibrated)          shots=   200000 errors=  5840 LER=2.920e-02 [2.85e-02, 2.99e-02]  vs ref p=0.0045
+d=3 p=0.007   MWPM (true noise)          shots=   200000 errors=  6073 LER=3.036e-02 [2.96e-02, 3.11e-02]  vs ref p=0.059
+d=3 p=0.007   Corr. MWPM (true noise)    shots=   200000 errors=  5984 LER=2.992e-02 [2.92e-02, 3.07e-02]  vs ref p=1
+d=3 p=0.007   MLP (uniform-trained)      shots=   200000 errors=  5361 LER=2.680e-02 [2.61e-02, 2.75e-02]  vs ref p=1.3e-37
+d=3 p=0.007   MLP (device-trained)       shots=   200000 errors=  5317 LER=2.659e-02 [2.59e-02, 2.73e-02]  vs ref p=3.4e-47
+d=3 p=0.01    MWPM (nominal)             shots=   200000 errors= 11126 LER=5.563e-02 [5.46e-02, 5.66e-02]  vs ref p=4.3e-08
+d=3 p=0.01    Corr. MWPM (nominal)       shots=   200000 errors= 10901 LER=5.450e-02 [5.35e-02, 5.55e-02]  vs ref p=0.00035
+d=3 p=0.01    MWPM (calibrated)          shots=   200000 errors= 10707 LER=5.353e-02 [5.26e-02, 5.45e-02]  vs ref p=0.21
+d=3 p=0.01    MWPM (true noise)          shots=   200000 errors= 11137 LER=5.568e-02 [5.47e-02, 5.67e-02]  vs ref p=6.2e-09
+d=3 p=0.01    Corr. MWPM (true noise)    shots=   200000 errors= 10791 LER=5.396e-02 [5.30e-02, 5.50e-02]  vs ref p=1
+d=3 p=0.01    MLP (uniform-trained)      shots=   200000 errors= 10072 LER=5.036e-02 [4.94e-02, 5.13e-02]  vs ref p=5.5e-27
+d=3 p=0.01    MLP (device-trained)       shots=   200000 errors=  9920 LER=4.960e-02 [4.87e-02, 5.06e-02]  vs ref p=1.7e-42
+wrote /home/user/project/results/fig6_miscalibrated_d3.csv, /home/user/project/results/fig6_miscalibrated_d3_pairs.csv, /home/user/project/results/device_noise_map_d3.csv
+wrote /home/user/project/results/fig6_miscalibrated.png

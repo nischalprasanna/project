@@ -52,6 +52,41 @@ At d = 5, p = 0.5%, the CNN and correlated MWPM are statistically tied (paired r
   thread. The MLP takes 16 µs and the CNN 112 µs on one thread. Single-shot latency is worse
   still for the networks (Figure 5). These networks are not real-time decoders.
 
+### A miscalibrated device (Figure 6)
+
+Real chips do not have one error rate. Each qubit has its own, and a decoder's noise model goes
+stale as those rates drift. `src/neural_qec/noise.py` simulates such a device: every qubit gets
+its own error-rate multiplier (log-normal, sigma = 0.5, mean 1, so the *average* p is unchanged).
+Every decoder then decodes the same held-out device shots:
+
+- matching that still assumes uniform noise ("nominal"),
+- matching **recalibrated from 2M device shots** using only detection events (the p_ij
+  method, `src/neural_qec/calibration.py`), which is what you can do on real hardware,
+- matching told the exact device noise, which real hardware never gives you,
+- the uniform-trained networks, and the same networks **fine-tuned on 20M device shots**.
+
+**What it says**
+
+- **A stale noise model costs matching 4–10% at d = 5** on this device (plain MWPM; 5–15% for
+  correlated matching). At d = 3 this device is mild for plain MWPM (at most 1.3%) but not for
+  correlated matching (up to 17% at p = 0.1%). On other random devices at the same spread, plain MWPM
+  at d = 3 loses 7–13%, and on a more uneven chip (sigma = 1) up to 45% (d = 5) or 59% (d = 3)
+  (`results/device_noise_sweep.csv`, p = 0.5%).
+- **Recalibrating from data fixes it completely for plain matching.** Recalibrated MWPM ends
+  within 1% of MWPM told the true noise on every device and spread tried, and is usually 1–7% *better*.
+- **Networks suffer from miscalibration too.** At d = 5 the uniform-trained CNN is 4–14% worse on
+  the device than after fine-tuning, about as much as matching loses (at d = 3, on this mild
+  device, under 2%).
+- **After both are updated, the ranking is the same as under uniform noise.** At d = 3 the
+  fine-tuned MLP beats every matcher at every p (7–20% fewer errors than recalibrated MWPM,
+  8–45% fewer than correlated MWPM told the true noise). At d = 5 the fine-tuned CNN beats
+  recalibrated MWPM by 6–37% everywhere, and beats or ties correlated matching that assumes uniform
+  noise. But correlated matching *told the true noise* ties it for p <= 0.4% and is 5% better for
+  p >= 0.5% (McNemar p = 0.015 to 8e-12).
+- **Honest conclusion: uneven per-qubit noise is not where neural decoders gain an edge.** Matching
+  can be recalibrated in seconds from a few million shots, because this kind of noise still fits
+  its model. The next test is noise that does *not* fit it (see NOTES.md, CHECK list).
+
 ## Figures
 
 | | |
@@ -61,6 +96,7 @@ At d = 5, p = 0.5%, the CNN and correlated MWPM are statistically tied (paired r
 | ![Fig 3](results/fig3_compare_d3.png) | **Figure 3. d = 3 comparison.** Left: LER vs p. Right: ratio to MWPM on the same shots, with paired 95% intervals. Both networks are below 1 at every p. |
 | ![Fig 4](results/fig4_compare_d5.png) | **Figure 4. d = 5 comparison.** The CNN (60k training steps) is below MWPM at every p and tracks correlated MWPM. The MLP beats MWPM only at low p and loses at 1%. |
 | ![Fig 5](results/fig5_decode_time.png) | **Figure 5. Decode time per shot** (log scale), batched throughput and single-shot latency, with 1 and 4 CPU threads for the networks. At equal threads (1), matching's throughput is 7x to 104x higher than the networks'. Even the 4-thread MLP is 2.4x (d = 5) to 6.7x (d = 3) slower than single-threaded matching. |
+| ![Fig 6](results/fig6_miscalibrated.png) | **Figure 6. A miscalibrated device.** Left: the simulated chip, with each qubit's error-rate multiplier. Middle: LER vs p on device shots. Right: ratio to correlated MWPM told the true noise, on the same shots. Gray = matching that assumes uniform noise, green = recalibrated from data, blue/cyan = told the true noise, dashed hollow = network trained on uniform noise, solid = fine-tuned on the device. At d = 3 correlated matching is weak at low p (as in Figure 1), so plain MWPM sits below the reference line there. |
 
 ## Where the neural decoder loses (read this before quoting results)
 
@@ -68,6 +104,10 @@ At d = 5, p = 0.5%, the CNN and correlated MWPM are statistically tied (paired r
   The CNN is 4% worse at p = 1% (p = 2e-8) and statistically tied over most of the range. It only
   clearly wins at the lowest p, 0.1%. See `results/paired_vs_correlated.csv`.
 - **The d = 5 MLP loses even to plain matching at p = 1%** (ratio 1.06, p = 1e-18).
+- **On a miscalibrated device (Figure 6) the networks gain nothing extra.** They need fine-tuning
+  (20M shots, 30 CPU-minutes for the d = 5 CNN) to recover from a stale noise model, while matching
+  recovers fully from 2M shots in seconds. Afterwards the d = 5 CNN is 5% worse than correlated matching
+  told the true noise for p >= 0.5%.
 - **The networks are not told p, but matching is.** That is a handicap for the networks. On the other
   hand, both networks were trained on the same noise model they were tested on. On a mismatched or
   drifting noise model neither side's numbers here would hold.
@@ -98,7 +138,14 @@ and copy the values.
   `[Y]` = the "vs Correlated MWPM" ratio of the CNN at d = 5, p = 0.005, in the `paired_vs_correlated.csv`
   block printed by `summarize_results.py`. Quote it with its interval; do not call it a win or a loss.
   `[Z]` = `us_per_shot_mean` of the network ÷ that of MWPM, mode `throughput`, threads 1, d = 5, in `fig5_decode_time.csv`.
-- *Wrote a 10-section learning guide and a 50-test pytest suite covering simulation, decoding and statistics.*
+- *Simulated a miscalibrated quantum chip (uneven per-qubit error rates) and showed that recalibrating
+  matching from detector correlations recovers the **[M]%** a stale noise model costs, while a network
+  fine-tuned on device data cuts errors a further **[R]%** below the recalibrated matcher at d = 5.*
+  `[M]` = (ratio − 1) × 100 for "MWPM (nominal) vs MWPM (true noise)" at d = 5, p = 0.005, and
+  `[R]` = (1 − ratio) × 100 for "CNN (device-trained) vs MWPM (calibrated)" at d = 5, p = 0.005, both printed
+  by `summarize_results.py` from `fig6_miscalibrated_d5_pairs.csv`. If you use this bullet, be ready to say that
+  correlated matching told the true noise still beats the network there.
+- *Wrote a 10-section learning guide and a 61-test pytest suite covering simulation, decoding and statistics.*
 
 Interviewers will ask about the losses as much as the wins. LEARNING.md section 9 has the answers.
 
@@ -111,7 +158,7 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 pip install -e .
-python -m pytest            # 50 tests, under a minute
+python -m pytest            # 61 tests, under a minute
 ```
 
 `requirements.txt` pins the versions used for the results below (stim 1.16.0,
@@ -127,10 +174,11 @@ cd experiments
 python fig1_matching_threshold.py --plot
 python fig3_compare_d3.py --plot
 python fig4_compare_d5.py --plot
+python fig6_miscalibrated.py --plot
 python summarize_results.py          # prints every headline number from the CSVs
 ```
 
-To regenerate everything from scratch (about 2.5 hours on a 4-core CPU), run `./run_all.sh`,
+To regenerate everything from scratch (about 3.5 hours on a 4-core CPU), run `./run_all.sh`,
 or the steps in it one at a time. Each experiment script's docstring says what it does
 and what it writes.
 
@@ -147,6 +195,8 @@ src/neural_qec/
   neural_decoder.py  wrap a model as a decoder; save/load checkpoints
   evaluate.py        shared-shot evaluation with adaptive stopping; CSV I/O
   stats.py           Wilson intervals, McNemar test, paired ratio interval
+  noise.py           uneven per-qubit noise: the simulated 'device' for Figure 6
+  calibration.py     recalibrate matching's edge weights from detection events (p_ij method)
   plotting.py        shared plot style
 experiments/
   settings.py                  p sweep, shot budgets, seed policy (shared by all scripts)
@@ -157,11 +207,14 @@ experiments/
   fig4_compare_d5.py           Figure 4   (uses compare_common.py)
   fig5_decode_time.py          Figure 5
   paired_vs_correlated.py      re-decode the fig3/fig4 shots with correlated MWPM as the reference
+  device_noise_sweep.py        how much a stale noise model costs matching, several devices
+  train_device_decoder.py      fine-tune a trained network on device shots
+  fig6_miscalibrated.py        Figure 6
   summarize_results.py         headline numbers from the CSVs
   demo_error_chains.py         learning demo: inject errors, watch detectors fire
 results/      CSV + PNG for every figure, training logs (cnn_d5_20k_steps/: the archived shorter CNN run)
 checkpoints/  trained models
-tests/        pytest suite for simulation, matching, statistics, evaluation, models
+tests/        pytest suite for simulation, matching, statistics, evaluation, models, device noise, calibration
 ```
 
 ## Method in one screen
@@ -180,13 +233,18 @@ tests/        pytest suite for simulation, matching, statistics, evaluation, mod
   range). Sampling continues until every decoder has at least 300 logical errors, or a shot cap
   is hit (20M at d=3, 10M at d=5). Error bars are 95% Wilson intervals. Decoder-vs-MWPM
   comparisons use McNemar's exact test and a paired ratio interval.
+- **Miscalibrated device (Figure 6)**: per-qubit error-rate multipliers (log-normal, sigma = 0.5,
+  mean 1, fixed seed chosen before any result). Matching is built three ways: uniform model, recalibrated
+  from 2M device shots (p_ij), true device model. Networks are fine-tuned from the uniform checkpoints on
+  20M device shots. Separate seed ranges for calibration and device test shots (`experiments/settings.py`).
 
 ## Limitations
 
 - Small codes only (d = 3, 5). The interesting regime for real hardware is d >= 7, where
   matching still scales and neural decoders need far more data and compute.
-- Simulated, idealised noise (uniform circuit-level depolarizing). Neural decoders are
-  most interesting on *real* hardware noise that has no clean model, which is not tested here.
+- Simulated noise: uniform circuit-level depolarizing, plus one kind of device-like noise (uneven
+  per-qubit rates, Figure 6) that matching can still model. Neural decoders are most interesting on
+  noise with *no* clean model (fluctuating defects, leakage, real hardware), which is not tested here.
 - Z-basis memory only. X-basis memory has the same structure but is not run.
 - Decode times are from one 4-core CPU with no GPU and are not optimised. Only the
   ratios between decoders mean much.
